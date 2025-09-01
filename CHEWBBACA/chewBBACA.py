@@ -19,6 +19,7 @@ import argparse
 try:
 	from __init__ import __version__
 	from AlleleCall import allele_call
+	from AlleleCallOrig import allele_call_orig
 	from CreateSchema import create_schema
 	from SchemaEvaluator import evaluate_schema
 	from AlleleCallEvaluator import evaluate_calls
@@ -42,6 +43,7 @@ try:
 except ModuleNotFoundError:
 	from CHEWBBACA import __version__
 	from CHEWBBACA.AlleleCall import allele_call
+	from CHEWBBACA.AlleleCallOrig import allele_call_orig
 	from CHEWBBACA.CreateSchema import create_schema
 	from CHEWBBACA.SchemaEvaluator import evaluate_schema
 	from CHEWBBACA.AlleleCallEvaluator import evaluate_calls
@@ -547,6 +549,293 @@ def run_allele_call():
 	fo.remove_files([loci_list])
 	fo.remove_files([genome_list])
 
+
+@pdt.process_timer
+def run_allele_call_orig():
+	"""Run the AlleleCallOrig module to perform allele calling."""
+
+	def msg(name=None):
+		usage_msg = 'chewBBACA.py AlleleCallOrig --input-files <path> --schema-directory <dir> --output-directory <dir> [options]'
+
+		return usage_msg
+
+	parser = argparse.ArgumentParser(prog='AlleleCallOrig',
+									 description='Determine the allelic profiles of a set of genomes.',
+									 usage=msg(),
+									 formatter_class=ModifiedHelpFormatter,
+									 epilog='It is strongly advised to perform allele calling '
+											'with the default schema parameters to ensure '
+											'more consistent results. Module documentation available at '
+											'https://chewbbaca.readthedocs.io/en/latest/user/modules/AlleleCall.html')
+
+	parser.add_argument('AlleleCallOrig', nargs='+', help=argparse.SUPPRESS)
+
+	parser.add_argument('-i', '--input-files', nargs='?', type=str,
+						required=True, dest='input_files',
+						help='Path to the directory that contains the input '
+							 'FASTA files or to a file with a list of full '
+							 'paths to FASTA files, one per line.')
+
+	parser.add_argument('-g', '--schema-directory', type=str,
+						required=True, dest='schema_directory',
+						help='Path to the schema directory. The schema '
+							 'directory contains the loci FASTA files and '
+							 'a folder named "short" that contains the '
+							 'FASTA files with the loci representative '
+							 'alleles.')
+
+	parser.add_argument('-o', '--output-directory', type=str,
+						required=True, dest='output_directory',
+						help='Output directory where the process will store '
+							 'intermediate files and allele calling results '
+							 '(will create a subdirectory named "results_<TIMESTAMP>" '
+							 'if the path passed by the user already exists).')
+
+	parser.add_argument('--ptf', '--training-file', type=str,
+						required=False, dest='ptf_path',
+						help='Path to the Prodigal training file used by Pyrodigal '
+							 'to predict genes. Default is to use the training file '
+							 'included in the schema\'s directory. The translation '
+							 'table used to create this file overrides any value '
+							 'passed to `--t`, `--translation-table`.')
+
+	parser.add_argument('--gl', '--genes-list', type=str,
+						required=False, default=False, dest='genes_list',
+						help='Path to a file with the list of genes/loci to '
+							 'perform allele calling. The file must include '
+							 'the full paths to the loci FASTA files or the loci '
+							 'IDs, one per line. The process will perform allele '
+							 'calling only for the subset of genes provided in '
+							 'the file.')
+
+	parser.add_argument('--bsr', '--blast-score-ratio', type=pv.bsr_type,
+						required=False, dest='blast_score_ratio',
+						help='BLAST Score Ratio (BSR) value. The BSR is computed '
+							 'for each BLASTp alignment and aligned sequences with '
+							 'a BSR >= than the defined value are considered to be '
+							 'alleles of the same gene.')
+
+	parser.add_argument('--l', '--minimum-length', type=pv.minimum_sequence_length_type,
+						required=False, dest='minimum_length',
+						help='Minimum sequence length value. Predicted coding '
+							 'sequences (CDSs) shorter than this value are excluded.')
+
+	parser.add_argument('--t', '--translation-table', type=pv.translation_table_type,
+						required=False, dest='translation_table',
+						help='Genetic code used to predict genes and'
+							 ' to translate coding DNA sequences (CDSs). '
+							 'This value will be ignored if a training file is used.')
+
+	parser.add_argument('--st', '--size-threshold', type=pv.size_threshold_type,
+						required=False, dest='size_threshold',
+						help='Coding sequence (CDS) size variation threshold. '
+							 'At the default value of 0.2, CDSs with a size that '
+							 'deviates +-20 percent from the locus length mode '
+							 'are classified as ASM/ALM.')
+
+	parser.add_argument('--cpu', '--cpu-cores', type=pv.verify_cpu_usage,
+						required=False, default=1, dest='cpu_cores',
+						help='Number of CPU cores that will be '
+							 'used to run the process (chewie '
+							 'resets to a lower value if it is equal to '
+							 'or exceeds the total number of available '
+							 'CPU cores).')
+
+	parser.add_argument('--b', '--blast-path', type=pv.check_blast,
+						required=False, default='', dest='blast_path',
+						help='Path to the directory that contains the '
+							 'BLAST executables.')
+
+	parser.add_argument('--pm', '--prodigal-mode', type=str,
+						required=False, choices=['single', 'meta'],
+						default='single', dest='prodigal_mode',
+						help='Prodigal running mode ("single" for '
+							 'finished genomes, reasonable quality '
+							 'draft genomes and big viruses. "meta" '
+							 'for metagenomes, low quality draft '
+							 'genomes, small viruses, and small '
+							 'plasmids).')
+
+	parser.add_argument('--cds', '--cds-input', action='store_true',
+						required=False, dest='cds_input',
+						help='If provided, chewBBACA skips the gene '
+							 'prediction step and assumes the input FASTA '
+							 'files contain coding sequences (one FASTA '
+							 'file per strain).')
+
+	parser.add_argument('--no-inferred', required=False,
+						action='store_true', dest='no_inferred',
+						help='If provided, the process will not add '
+							 'the sequences of inferred alleles (INF) to the '
+							 'schema. Allelic profiles will still include '
+							 'the allele identifiers attributed to the '
+							 'inferred alleles. Use this parameter if the '
+							 'schema is being accessed by multiple '
+							 'processes/users simultaneously.')
+
+	parser.add_argument('--output-unclassified', required=False,
+						action='store_true', dest='output_unclassified',
+						help='Create a Fasta file with the coding sequences '
+							 '(CDSs) that were not classified.')
+
+	parser.add_argument('--output-missing', required=False,
+						action='store_true', dest='output_missing',
+						help='Create a Fasta file with coding sequences (CDSs) '
+							 'classified as NIPH, NIPHEM, ASM, ALM, PLOT3, '
+							 'PLOT5 and LOTSC.')
+
+	parser.add_argument('--output-novel', required=False,
+						action='store_true', dest='output_novel',
+						help='Create a Fasta file with the novel alleles '
+							 'inferred during allele calling. The '
+							 'sequence headers include the locus and allele '
+							 'identifiers attributed by chewBBACA based '
+							 'on the allele calling results.')
+
+	parser.add_argument('--no-cleanup', required=False,
+						action='store_true', dest='no_cleanup',
+						help='If provided, intermediate files generated '
+							 'during process execution are not removed at '
+							 'the end.')
+
+	parser.add_argument('--hash-profiles', type=str, required=False,
+						dest='hash_profiles',
+						help='Create a TSV file with hashed allelic profiles. '
+							 'Profiles can be hashed with any of the hashing '
+							 'algorithms implemented in the hashlib and zlib '
+							 'Python libraries.')
+
+	# parser.add_argument('--db', '--store-profiles', required=False,
+	#                     action='store_true', dest='store_profiles',
+	#                     help='If the profiles in the output matrix '
+	#                          'should be stored in the local SQLite '
+	#                          'database.')
+
+	parser.add_argument('--force-continue', required=False,
+						action='store_true', dest='force_continue',
+						help='If provided, chewie will not warn users and ask '
+							 'for permission to continue if any of the provided '
+							 'argument values does not match the values in the '
+							 'config file.')
+
+	parser.add_argument('--mode', type=int, required=False,
+						choices=[1, 2, 3, 4], default=4,
+						help='Execution mode (1: only exact matches at DNA '
+							 'level; 2: exact matches at DNA and Protein '
+							 'level; 3: exact matches and minimizer-based '
+							 'clustering to find similar alleles based on '
+							 'BSR+0.1; 4: run the full process to find '
+							 'exact matches and similar matches based on '
+							 'BSR value, including the determination of new '
+							 'representative alleles to add to the schema).')
+
+	args = parser.parse_args()
+
+	# Check if input schema path exists
+	if not os.path.exists(args.schema_directory):
+		sys.exit(ct.SCHEMA_PATH_MISSING)
+
+	# Verify schema files
+	schema_files = os.listdir(args.schema_directory)
+	# Exit if there is no 'short' directory or if there are no FASTA files
+	if 'short' not in schema_files or len(fo.filter_by_extension(schema_files, ['.fasta'])[0]) == 0:
+		sys.exit(ct.SCHEMA_INVALID_PATH)
+	# Check if 'short' directory includes files terminating in 'bsr.txt'
+	schema_short_path = fo.join_paths(args.schema_directory, ['short'])
+	schema_short_files = os.listdir(schema_short_path)
+	if any([file.endswith('bsr.txt') for file in schema_short_files]):
+		sys.exit(ct.ADAPT_LEGACY_SCHEMA)
+
+	config_file = os.path.join(args.schema_directory, ct.SCHEMA_CONFIG_BASENAME)
+	# Legacy schemas do not have config file
+	# Tell users to adapt with PrepExternalSchema module
+	if os.path.isfile(config_file) is False:
+		sys.exit(ct.ADAPT_LEGACY_SCHEMA)
+	else:
+		schema_params = fo.pickle_loader(config_file)
+		# Chek if user provided different values
+		run_params = pv.solve_conflicting_arguments(schema_params, args.ptf_path,
+													args.blast_score_ratio, args.translation_table,
+													args.minimum_length, args.size_threshold,
+													args.force_continue, config_file, args.schema_directory)
+		args.ptf_path = run_params['ptf_path']
+		args.blast_score_ratio = run_params['bsr']
+		args.translation_table = run_params['translation_table']
+		args.minimum_length = run_params['minimum_locus_length']
+		args.size_threshold = run_params['size_threshold']
+
+	# Create output directory
+	created = fo.create_directory(args.output_directory)
+	# Output directory exists
+	# Create a subdirectory to store intermediate files and results
+	if created is False:
+		current_time = pdt.get_datetime()
+		current_time_str = pdt.datetime_str(current_time,
+											date_format='%Y%m%dT%H%M%S')
+		results_dir = fo.join_paths(args.output_directory,
+									['results_{0}'.format(current_time_str)])
+		created = fo.create_directory(results_dir)
+		args.output_directory = results_dir
+		print(f'Output directory exists. Will store results in {results_dir}\n')
+
+	loci_list = fo.join_paths(args.output_directory, [ct.LOCI_LIST])
+	# User provided a list of genes to call
+	if args.genes_list is not False:
+		loci_list = pv.validate_loci_list(args.genes_list, loci_list,
+											args.schema_directory)
+	# Working with the whole schema
+	else:
+		loci_list, total_loci = pv.check_input_type(args.schema_directory, loci_list)
+
+	genome_list = fo.join_paths(args.output_directory, [ct.GENOME_LIST])
+	genome_list, total_inputs = pv.check_input_type(args.input_files, genome_list)
+	# Detect if some inputs share the same unique prefix
+	repeated_prefixes = pv.check_unique_prefixes(genome_list)
+	# Detect if filenames include blank spaces
+	blank_spaces = pv.check_blanks(genome_list)
+	# Check if any input file has an unique prefix >= 50 characters
+	long_prefixes = pv.check_prefix_length(genome_list)
+	# Check if any input file prefixes are interpreted as PDB IDs
+	makeblastdb_path = fo.join_paths(args.blast_path, [ct.MAKEBLASTDB_ALIAS])
+	blastdbcmd_path = fo.join_paths(args.blast_path, [ct.BLASTDBCMD_ALIAS])
+	pdb_prefixes = pv.check_prefix_pdb(genome_list, args.output_directory, makeblastdb_path, blastdbcmd_path)
+
+	# Determine if schema was downloaded from Chewie-NS
+	ns_config = fo.join_paths(args.schema_directory, ['.ns_config'])
+	args.ns = os.path.isfile(ns_config)
+
+	# Add clustering arguments
+	args.word_size = ct.WORD_SIZE_DEFAULT
+	args.window_size = ct.WINDOW_SIZE_DEFAULT
+	args.clustering_sim = ct.CLUSTERING_SIMILARITY_DEFAULT
+
+	# Single dictionary with most arguments
+	config = {'Minimum sequence length': args.minimum_length,
+				'Size threshold': args.size_threshold,
+				'Translation table': args.translation_table,
+				'BLAST Score Ratio': args.blast_score_ratio,
+				'Word size': args.word_size,
+				'Window size': args.window_size,
+				'Clustering similarity': args.clustering_sim,
+				'Prodigal training file': args.ptf_path,
+				'CPU cores': args.cpu_cores,
+				'BLAST path': args.blast_path,
+				'CDS input': args.cds_input,
+				'Prodigal mode': args.prodigal_mode,
+				'Mode': args.mode}
+
+	allele_call_orig.main(genome_list, loci_list, args.schema_directory,
+						args.output_directory, args.no_inferred,
+						args.output_unclassified, args.output_missing,
+						args.output_novel, args.no_cleanup, args.hash_profiles,
+						args.ns, config)
+
+	# if args.store_profiles is True:
+	#     updated = ps.store_allelecall_results(args.output_directory, args.schema_directory)
+
+	# Remove temporary files with paths to input genomes and schema files
+	fo.remove_files([loci_list])
+	fo.remove_files([genome_list])
 
 @pdt.process_timer
 def run_evaluate_schema():
@@ -1561,6 +1850,9 @@ def main():
 					  'AlleleCall': ['Determine the allelic profiles of a set of '
 									 'bacterial genomes based on a schema.',
 									 run_allele_call],
+					  'AlleleCallOrig': ['Determine the allelic profiles of a set of '
+									 'bacterial genomes based on a schema.',
+									 run_allele_call_orig],									 
 					  'SchemaEvaluator': ['Build an interactive report for schema evaluation.',
 										  run_evaluate_schema],
 					  'AlleleCallEvaluator': ['Build an interactive report for allele calling results evaluation.',
