@@ -7,7 +7,10 @@
 [![License: GPL v3](https://img.shields.io/github/license/B-UMMI/chewBBACA)](https://www.gnu.org/licenses/gpl-3.0)
 [![DOI:10.1099/mgen.0.000166](https://img.shields.io/badge/DOI-10.1099%2Fmgen.0.000166-blue)](http://mgen.microbiologyresearch.org/content/journal/mgen/10.1099/mgen.0.000166)
 
-# chewBBACA_fbi_v2
+# chewBBACA_fbi
+## SSI FoodBourne Infections (FBI) repo with [bifrost_chewbbaca](https://github.com/ssi-dk/bifrost_chewbbaca) related changes 
+* fo.move_file(results['invalid_alleles'][0], output_directory) -> TypeError: 'NoneType' object is not subscriptable
+* None within binary self_scores
 
 **chewBBACA** is a software suite for the creation and evaluation of core genome and whole genome MultiLocus Sequence 
 Typing (cg/wgMLST) schemas and results. The "BBACA" stands for "BSR-Based Allele Calling Algorithm". BSR stands for 
