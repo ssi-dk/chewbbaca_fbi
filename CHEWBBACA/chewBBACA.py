@@ -460,13 +460,13 @@ def run_allele_call():
 
 	### RAAH - sanity checks for blastp options - to ensure we can accurately use them for testing when doing chewbbaca exact matches of debugging
 	if args.blast_max_target_seqs is not None and args.blast_max_target_seqs < 1:
-        sys.exit('ERROR: --blast-max-target-seqs must be >= 1')
+		sys.exit('ERROR: --blast-max-target-seqs must be >= 1')
 
-    if args.blast_max_hsps is not None and args.blast_max_hsps < 1:
-        sys.exit('ERROR: --blast-max-hsps must be >= 1')
+	if args.blast_max_hsps is not None and args.blast_max_hsps < 1:
+		sys.exit('ERROR: --blast-max-hsps must be >= 1')
 
-    if args.blast_evalue is not None and args.blast_evalue <= 0:
-        sys.exit('ERROR: --blast-evalue must be > 0')
+	if args.blast_evalue is not None and args.blast_evalue <= 0:
+		sys.exit('ERROR: --blast-evalue must be > 0')
 	
 	# Check if input schema path exists
 	if not os.path.exists(args.schema_directory):
