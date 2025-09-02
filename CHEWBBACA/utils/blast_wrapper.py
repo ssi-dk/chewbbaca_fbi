@@ -106,8 +106,94 @@ def determine_blast_task(sequences, blast_type='blastp'):
 
 	return blast_task
 
-
 def run_blast(blast_path, blast_db, fasta_file, blast_output,
+			  max_hsps=None, threads=1, ids_file=None, blast_task=None,
+			  max_targets=None, evalue=None, composition_stats=None):
+	"""Execute BLAST to align sequences against a BLAST database.
+
+	Parameters
+	----------
+	blast_path : str
+		Path to the BLAST application executable.
+	blast_db : str
+		Path to the BLAST database.
+	fasta_file : str
+		Path to the FASTA file with sequences to align against
+		the BLAST database.
+	blast_output : str
+		Path to the file that will be created to store the
+		results.
+	max_hsps : int
+		Maximum number of High Scoring Pairs per pair of aligned
+		sequences.
+	threads : int
+		Number of threads/cores used to run BLAST.
+	ids_file : str
+		Path to a file with sequence identifiers, one per line.
+		Sequences will only be aligned to the sequences in the
+		BLAST database that match any of the identifiers in this
+		file.
+	blast_task : str
+		Type of BLAST task.
+	max_targets : int
+		Maximum number of target/subject sequences to align
+		against.
+	composition_stats : int
+		Specify the composition-based statistics method used
+		by BLAST.
+
+	Returns
+	-------
+	stdout : bytes
+		BLAST stdout.
+	stderr : bytes or str
+		BLAST stderr.
+	"""
+
+	# RAAH - change blast command to accomodate new parameters
+
+	# Base args and outfmt; keep this minimal to avoid forcing defaults
+	blast_args = [
+		blast_path, '-db', blast_db,
+		'-query', fasta_file,
+		'-out', blast_output,
+		'-outfmt', ct.BLAST_DEFAULT_OUTFMT,  # keep your existing outfmt
+		'-num_threads', str(threads)
+	]
+
+	# Only add optional flags if user/config provided a value 
+	if ids_file is not None:
+		blast_args.extend(['-seqidlist', ids_file])
+
+	if blast_task is not None:
+		blast_args.extend(['-task', blast_task])
+
+	if max_hsps is not None:
+		blast_args.extend(['-max_hsps', str(max_hsps)])
+
+	if max_targets is not None:
+		blast_args.extend(['-max_target_seqs', str(max_targets)])
+
+	if composition_stats is not None:
+		blast_args.extend(['-comp_based_stats', str(composition_stats)])
+
+	if evalue is not None:
+		blast_args.extend(['-evalue', str(evalue)])
+
+	blast_process = subprocess.Popen(blast_args,
+								  stdout=subprocess.PIPE,
+								  stderr=subprocess.PIPE)
+
+	stdout, stderr = blast_process.communicate()
+
+	# Exit if it is not possible to create BLAST db
+	if len(stderr) > 0:
+		sys.exit(f'Error while running BLASTp for {fasta_file}\n'
+				 f'{blast_path} returned the following error:\n{stderr}')
+
+	return [stdout, stderr]
+
+def run_blast_orig(blast_path, blast_db, fasta_file, blast_output,
 			  max_hsps=1, threads=1, ids_file=None, blast_task=None,
 			  max_targets=None, composition_stats=None):
 	"""Execute BLAST to align sequences against a BLAST database.
@@ -168,6 +254,8 @@ def run_blast(blast_path, blast_db, fasta_file, blast_output,
 	if composition_stats is not None:
 		blast_args.extend(['-comp_based_stats', str(composition_stats)])
 
+	print(f"[DEBUG] Running Blast command {blast_args}")
+	
 	blast_process = subprocess.Popen(blast_args,
 								  stdout=subprocess.PIPE,
 								  stderr=subprocess.PIPE)
@@ -180,7 +268,6 @@ def run_blast(blast_path, blast_db, fasta_file, blast_output,
 				 f'{blast_path} returned the following error:\n{stderr}')
 
 	return [stdout, stderr]
-
 
 def run_blastdb_aliastool(blastdb_aliastool_path, seqid_infile, seqid_outfile):
 	"""Convert list of sequence identifiers into binary format.

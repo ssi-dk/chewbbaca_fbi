@@ -96,7 +96,6 @@ def compute_loci_modes(loci_files, output_file):
 
 	return loci_modes
 
-
 def create_hash_table(fasta_files, output_file, translation_table):
 	"""Create a hash table with allele hashes mapped to allele identifiers.
 
@@ -136,7 +135,6 @@ def create_hash_table(fasta_files, output_file, translation_table):
 	fo.pickle_dumper(hashtable, output_file)
 
 	return output_file
-
 
 def precompute_hash_tables(output_directory, loci_files, translation_table,
 						   cpu_cores, max_sequences=ct.HASH_TABLE_MAXIMUM_ALLELES):
@@ -206,7 +204,6 @@ def precompute_hash_tables(output_directory, loci_files, translation_table,
 	hash_tables.append(protein_tables)
 
 	return hash_tables
-
 
 def update_hash_tables(loci_files, loci_to_call, translation_table,
 					   pre_computed_dir):
@@ -283,7 +280,6 @@ def update_hash_tables(loci_files, loci_to_call, translation_table,
 
 	return len(novel_dna_hashes)
 
-
 def update_classification(genome_id, locus_results, match_info):
 	"""Update locus classification for an input.
 
@@ -341,7 +337,6 @@ def update_classification(genome_id, locus_results, match_info):
 
 	return locus_results
 
-
 def count_global_classifications(classification_files, classification_labels):
 	"""Determine counts for each classification type.
 
@@ -379,7 +374,6 @@ def count_global_classifications(classification_files, classification_labels):
 										  if k not in classification_counts}))
 
 	return [classification_counts, total_cds]
-
 
 def dna_exact_matches(table_file, cds_hashtable, loci_files,
 					  classification_files, input_ids):
@@ -465,7 +459,6 @@ def dna_exact_matches(table_file, cds_hashtable, loci_files,
 		total_matches += locus_total_matches
 
 	return [matched_seqids, total_matches, distinct_seqids_total]
-
 
 def protein_exact_matches(table_file, translated_hashtable, loci_files,
 						  classification_files, input_ids, distinct_cds_index,
@@ -601,7 +594,6 @@ def protein_exact_matches(table_file, translated_hashtable, loci_files,
 	return [matched_seqids, distinct_seqids_total, total_matches,
 			distinct_protids_total, inferred_lengths, previous_hashes]
 
-
 def contig_position_classification(representative_length, representative_leftmost_pos,
 								   representative_rightmost_pos, contig_length,
 								   contig_leftmost_pos, contig_rightmost_pos, strand):
@@ -658,7 +650,6 @@ def contig_position_classification(representative_length, representative_leftmos
 		elif contig_leftmost_rest < representative_rightmost_rest:
 			return 'PLOT3'
 
-
 def allele_size_classification(sequence_length, locus_mode, size_threshold):
 	"""Determine classification based on sequence size varaition.
 
@@ -682,7 +673,6 @@ def allele_size_classification(sequence_length, locus_mode, size_threshold):
 			return 'ASM'
 		elif sequence_length > (locus_mode[0]+(locus_mode[0])*size_threshold):
 			return 'ALM'
-
 
 def write_loci_summary(classification_files, output_directory, total_inputs,
 					   classification_labels, loci_finder):
@@ -733,7 +723,6 @@ def write_loci_summary(classification_files, output_directory, total_inputs,
 
 	return output_file
 
-
 def write_logfile(start_time, end_time, total_inputs,
 				  total_loci, cpu_cores, blast_score_ratio,
 				  output_directory):
@@ -780,7 +769,6 @@ def write_logfile(start_time, end_time, total_inputs,
 	fo.write_to_file(logfile_text, log_outfile, 'w', '')
 
 	return log_outfile
-
 
 def write_results_alleles(classification_files, input_identifiers,
 						  output_directory, missing_class, loci_finder):
@@ -848,7 +836,6 @@ def write_results_alleles(classification_files, input_identifiers,
 	fo.remove_files([intermediate_file])
 
 	return output_file
-
 
 def write_results_statistics(classification_files, input_identifiers,
 							 cds_counts, output_directory, classification_labels,
@@ -921,7 +908,6 @@ def write_results_statistics(classification_files, input_identifiers,
 	fo.write_lines(outlines, output_file)
 
 	return output_file
-
 
 def write_results_contigs(classification_files, input_identifiers,
 						  output_directory, cds_coordinates_files,
@@ -1051,7 +1037,6 @@ def write_results_contigs(classification_files, input_identifiers,
 
 	return [output_file, repeated_info, repeated_counts]
 
-
 def create_unclassified_fasta(fasta_file, prot_file, unclassified_protids,
 							  protein_hashtable, output_directory, inv_map):
 	"""Write a FASTA file with the CDSs that were not classified.
@@ -1111,7 +1096,6 @@ def create_unclassified_fasta(fasta_file, prot_file, unclassified_protids,
 	fao.get_sequences_by_id(dna_index, unclassified_seqids, output_file)
 
 	return output_file
-
 
 def assign_allele_ids(locus_files, ns, repeated, output_directory, loci_finder):
 	"""Assign allele identifiers to CDSs classified as EXC or INF.
@@ -1285,7 +1269,6 @@ def create_novel_fastas(inferred_alleles, inferred_representatives,
 
 	return [total_inferred, total_representatives, updated_novel]
 
-
 def add_inferred_alleles(inferred_alleles, loci_finder):
 	"""Add inferred alleles to a schema.
 
@@ -1326,7 +1309,6 @@ def add_inferred_alleles(inferred_alleles, loci_finder):
 
 	return alleles_added
 
-
 def select_highest_scores(blast_outfile):
 	"""Select the highest-scoring match for each BLAST target.
 
@@ -1355,7 +1337,6 @@ def select_highest_scores(blast_outfile):
 			best_matches[result[4]] = result
 
 	return best_matches
-
 
 def process_blast_results(blast_results, bsr_threshold, query_scores):
 	"""Process BLAST results to get the data relevant for classification.
@@ -1410,7 +1391,6 @@ def process_blast_results(blast_results, bsr_threshold, query_scores):
 			print(f"[DEBUG] filtered bsr :{bsr}")
 
 	return match_info
-
 
 def expand_matches(match_info, pfasta_index, dfasta_index, dhashtable,
 				   phashtable, inv_map, close_to_tip):
@@ -1478,7 +1458,6 @@ def expand_matches(match_info, pfasta_index, dfasta_index, dhashtable,
 
 	return input_matches
 
-
 def identify_paralogous(repeated, output_directory):
 	"""Identifiy paralogous loci based on CDSs that matched multiple loci.
 
@@ -1527,7 +1506,6 @@ def identify_paralogous(repeated, output_directory):
 	fo.write_lines(paralogous_lines, paralogous_loci_outfile)
 
 	return [len(paralogous_counts), paralogous_counts_outfile, paralogous_loci_outfile]
-
 
 def classify_inexact_matches(locus, genomes_matches, inv_map,
 							 locus_results_file, locus_mode, temp_directory,
@@ -1697,7 +1675,6 @@ def classify_inexact_matches(locus, genomes_matches, inv_map,
 
 	return locus_info_file
 
-
 def create_missing_fasta(class_files, fasta_file, input_map, dna_hashtable,
 						 output_directory, classification_labels, cds_input,
 						 loci_finder):
@@ -1787,11 +1764,10 @@ def create_missing_fasta(class_files, fasta_file, input_map, dna_hashtable,
 
 	return [output_fasta_file, output_tsv_file]
 
-
 def select_representatives(representative_candidates, locus, fasta_file,
 						   iteration, output_directory, blastp_path,
 						   blast_db, blast_score_ratio, threads,
-						   blastdb_aliastool_path):
+						   blastdb_aliastool_path,config):
 	"""Select new representative alleles for a locus.
 
 	Parameters
@@ -1848,14 +1824,31 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	# Define -max_target_seqs to reduce execution time
 	# Defining a value such as 100 or 500, which is the default, may fail if the number of possible alignments exceeds that value
 	# Setting it to the square of the number of representative candidates should match the theoretical limit based on the arguments passed to BLAST
-	# However, runtime can also increase a lot when processing some datasets
-	max_targets_value = len(representative_candidates) ** 2
-	# Set 100 as default if max_target_value is small
-	# This also helps avoid BLAST warning related to 5 or more matches
-	max_targets_value = max_targets_value if max_targets_value > 100 else 100
-	blastp_std = bw.run_blast(blastp_path, blast_db, fasta_file,
-							  blast_output, threads=threads,
-							  ids_file=ids_file, max_targets=max_targets_value)
+	
+	### RAAH - changing max_target_seqs to accomodate new parameters
+	if config['BLAST max target seqs'] is None:
+		# However, runtime can also increase a lot when processing some datasets
+		max_targets_value = len(representative_candidates) ** 2
+		# Set 100 as default if max_target_value is small
+		# This also helps avoid BLAST warning related to 5 or more matches
+		max_targets_value = max_targets_value if max_targets_value > 100 else 100
+	else: 
+		max_targets_value = config['BLAST max target seqs']
+	
+	max_hsps = config['BLAST max hsps']
+	evalue = config['BLAST evalue']
+
+	blastp_std = bw.run_blast(
+		blastp_path,
+		blast_db,
+		fasta_file,
+		blast_output,
+		threads=threads,
+		ids_file=ids_file,
+		max_targets=max_targets_value,
+		max_hsps=max_hsps,
+		evalue=evalue,
+	)
 
 	blast_results = fo.read_tabular(blast_output)
 	# Get self-score for all candidates
@@ -1885,7 +1878,6 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	selected = [(seqid, representative_candidates[seqid]) for seqid in selected_candidates]
 
 	return [locus, selected]
-
 
 def count_invalid(input_ids, invalid_seqids, cds_index, distinct_htable):
 	"""Count the number of invalid CDSs per input.
@@ -1917,7 +1909,6 @@ def count_invalid(input_ids, invalid_seqids, cds_index, distinct_htable):
 			invalid_counts[input_ids[1][gid]] += 1
 
 	return invalid_counts
-
 
 def merge_blast_results(blast_outfiles, output_directory, loci_finder):
 	"""Concatenate BLAST output files based on locus identifier.
@@ -1953,7 +1944,6 @@ def merge_blast_results(blast_outfiles, output_directory, loci_finder):
 		concatenated_files.append(outfile)
 		
 	return concatenated_files
-
 
 def allele_calling(fasta_files, schema_directory, temp_directory,
 				   loci_modes, loci_files, config, pre_computed_dir,
@@ -2615,12 +2605,30 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 			outfile = fo.join_paths(iteration_blast_dir,
 									[concat_rep_basename+'_blastout_iter{0}.tsv'.format(iteration)])
 			output_files.append(outfile)
-
-			# If max_targets is set to None, BLAST defaults to 500
-			blast_inputs.append([blastp_path, blast_db, file,
-								 outfile, 1, 1,
-								 remaining_seqids_file, 'blastp', 500,
-								 None, bw.run_blast])
+			
+			### RAAH - changing max_target_seqs to accomodate new parameters
+			if config['BLAST max target seqs'] is None:
+				# However, runtime can also increase a lot when processing some datasets
+				max_targets_value = 500
+			else: 
+				max_targets_value = config['BLAST max target seqs']
+			
+			max_hsps = config['BLAST max hsps']
+			evalue = config['BLAST evalue']
+			
+			blast_inputs.append([
+				blastp_path,
+				blast_db,
+				file,
+				outfile,
+				max_hsps,                     # threads here was already 1 in your code
+				1,                     # keep your existing positional arg as-is
+				remaining_seqids_file, # ids_file
+				'blastp',
+				max_targets_value, # was 500
+				evalue,      # was None
+				bw.run_blast
+			])
 
 		# BLAST representatives against unclassified sequences
 		blastp_results = mo.map_async_parallelizer(blast_inputs,
@@ -2746,7 +2754,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 					representative_inputs.append([current_candidates, k, fasta_file,
 												  iteration, blast_selection_dir, blastp_path,
 												  blast_db, config['BLAST Score Ratio'], 1,
-												  blastdb_aliastool_path, select_representatives])
+												  blastdb_aliastool_path, config, select_representatives])
 				# Single candidate
 				else:
 					representatives[k] = [(v[0][1], v[0][3])]
@@ -2822,7 +2830,6 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	print(f"[DEBUG] final return - template_dict['representatives']: type={type(template_dict['representatives'])}, None? {template_dict['representatives'] is None}, length={len(template_dict['representatives']) if template_dict['representatives'] is not None else 'N/A'}")
 
 	return template_dict
-
 
 def main(input_file, loci_list, schema_directory, output_directory,
 		 no_inferred, output_unclassified, output_missing, output_novel,

@@ -21,7 +21,7 @@ from collections import Counter
 
 try:
 	from utils import (constants as ct,
-					   blast_wrapper as bw,
+					   blast_wrapper_orig as bw,
 					   profile_hasher as ph,
 					   core_functions as cf,
 					   file_operations as fo,
@@ -32,7 +32,7 @@ try:
 					   multiprocessing_operations as mo)
 except ModuleNotFoundError:
 	from CHEWBBACA.utils import (constants as ct,
-								 blast_wrapper as bw,
+								 blast_wrapper_orig as bw,
 								 profile_hasher as ph,
 								 core_functions as cf,
 								 file_operations as fo,
