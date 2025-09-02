@@ -427,6 +427,75 @@ def representative_pruner(clusters, sim_cutoff):
 
 
 def cluster_blaster(seqids, sequences, output_directory,
+					blast_path, blastdb_path, blastdb_aliastool_path, only_rep=False,
+					blast_threads=1,max_hsps=None,max_targets=None, evalue=None):
+	"""Align sequences in the same cluster with BLAST.
+
+	Parameters
+	----------
+	seqids : list
+		List with cluster identifiers.
+	sequences : str
+		Path to the FASTA file with the protein sequences
+		in all clusters.
+	output_directory : str
+		Path to the directory where FASTA files with
+		the sequences in each cluster and files with
+		BLAST results will be written to.
+	blast_path : str
+		Path to BLAST executables
+	blastdb_path : str
+		Path to a BLAST database.
+
+	Returns
+	-------
+	out_files : list
+		List with the paths to the files with the BLAST
+		results for each cluster.
+	"""
+	indexed_fasta = fao.index_fasta(sequences)
+
+	out_files = []
+	for cluster in seqids:
+		cluster_id = cluster
+		ids_file = os.path.join(output_directory,
+								'{0}_ids.txt'.format(cluster_id))
+
+		fasta_file = os.path.join(output_directory,
+								  '{0}_protein.fasta'.format(cluster_id))
+
+		if only_rep is False:
+			with open(ids_file, 'r') as clstr:
+				cluster_ids = [l.strip() for l in clstr.readlines()]
+			# create file with protein sequences
+			fao.get_sequences_by_id(indexed_fasta, cluster_ids, fasta_file)
+		else:
+			fao.get_sequences_by_id(indexed_fasta, [cluster_id], fasta_file)
+
+		blast_output = os.path.join(output_directory,
+									'{0}_blastout.tsv'.format(cluster_id))
+
+		binary_file = f'{ids_file}.bin'
+		blast_std = bw.run_blastdb_aliastool(blastdb_aliastool_path,
+												ids_file,
+												binary_file)
+		ids_file = binary_file
+		# Use subprocess to capture errors and warnings
+		blast_std = bw.run_blast(blast_path, 
+						   			blastdb_path,
+									fasta_file,
+									blast_output,
+									max_hsps,
+									blast_threads,
+									ids_file,
+									max_targets=max_targets,
+									evalue=evalue)
+
+		out_files.append(blast_output)
+
+	return out_files
+
+def cluster_blaster_orig(seqids, sequences, output_directory,
 					blast_path, blastdb_path, blastdb_aliastool_path, only_rep=False):
 	"""Align sequences in the same cluster with BLAST.
 
@@ -480,14 +549,13 @@ def cluster_blaster(seqids, sequences, output_directory,
 												binary_file)
 		ids_file = binary_file
 		# Use subprocess to capture errors and warnings
-		blast_std = bw.run_blast(blast_path, blastdb_path, fasta_file,
+		blast_std = bw.run_blast_orig(blast_path, blastdb_path, fasta_file,
 								 blast_output, 1, 1,
 								 ids_file)
 
 		out_files.append(blast_output)
 
 	return out_files
-
 
 def blast_seqids(clusters, output_directory, only_rep):
 	"""Create files with the identifiers of the sequences in each cluster.

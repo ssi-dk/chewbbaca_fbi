@@ -21,7 +21,7 @@ from collections import Counter
 
 try:
 	from utils import (constants as ct,
-					   blast_wrapper_orig as bw,
+					   blast_wrapper as bw,
 					   profile_hasher as ph,
 					   core_functions as cf,
 					   file_operations as fo,
@@ -32,7 +32,7 @@ try:
 					   multiprocessing_operations as mo)
 except ModuleNotFoundError:
 	from CHEWBBACA.utils import (constants as ct,
-								 blast_wrapper_orig as bw,
+								 blast_wrapper as bw,
 								 profile_hasher as ph,
 								 core_functions as cf,
 								 file_operations as fo,
@@ -1810,7 +1810,7 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	# Set 100 as default if max_target_value is small
 	# This also helps avoid BLAST warning related to 5 or more matches
 	max_targets_value = max_targets_value if max_targets_value > 100 else 100
-	blastp_std = bw.run_blast(blastp_path, blast_db, fasta_file,
+	blastp_std = bw.run_blast_orig(blastp_path, blast_db, fasta_file,
 							  blast_output, threads=threads,
 							  ids_file=ids_file, max_targets=max_targets_value)
 
@@ -2309,7 +2309,7 @@ def allele_calling_orig(fasta_files, schema_directory, temp_directory,
 			concat_full_reps = concat_reps
 		self_score_dir = fo.join_paths(reps_protein_dir, ['self_scores'])
 		fo.create_directory(self_score_dir)
-		self_scores = cf.determine_self_scores(concat_full_reps, self_score_dir,
+		self_scores = cf.determine_self_scores_orig(concat_full_reps, self_score_dir,
 											   makeblastdb_path, blastp_path,
 											   'prot',
 											   config['CPU cores'],
@@ -2363,7 +2363,7 @@ def allele_calling_orig(fasta_files, schema_directory, temp_directory,
 	if len(clusters) > 0:
 		# BLAST representatives against clustered sequences
 		print('Aligning cluster representatives against clustered proteins...')
-		blast_results, blast_results_dir = cf.blast_clusters(clusters, all_prots,
+		blast_results, blast_results_dir = cf.blast_clusters_orig(clusters, all_prots,
 															 clustering_dir, blastp_path,
 															 makeblastdb_path,
 															 config['CPU cores'],
@@ -2533,7 +2533,7 @@ def allele_calling_orig(fasta_files, schema_directory, temp_directory,
 			blast_inputs.append([blastp_path, blast_db, file,
 								 outfile, 1, 1,
 								 remaining_seqids_file, 'blastp', 500,
-								 None, bw.run_blast])
+								 None, bw.run_blast_orig])
 
 		# BLAST representatives against unclassified sequences
 		blastp_results = mo.map_async_parallelizer(blast_inputs,
@@ -2711,7 +2711,7 @@ def allele_calling_orig(fasta_files, schema_directory, temp_directory,
 			# Determine self-score for new reps
 			candidates_blast_dir = fo.join_paths(new_reps_directory, ['representatives_self_score'])
 			fo.create_directory(candidates_blast_dir)
-			new_self_scores = cf.determine_self_scores(concat_repy, candidates_blast_dir,
+			new_self_scores = cf.determine_self_scores_orig(concat_repy, candidates_blast_dir,
 													   makeblastdb_path, blastp_path,
 													   'prot', config['CPU cores'],
 													   blastdb_aliastool_path)

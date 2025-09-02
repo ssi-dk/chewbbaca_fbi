@@ -1812,6 +1812,7 @@ def select_representatives(representative_candidates, locus, fasta_file,
 
 	# Convert to binary format if BLAST>=2.10
 	binary_file = f'{ids_file}.bin'
+	print(f"[DEBUG BLAST] - within select_representatives function before running blast wrapper run_blastdb_aliastool function")
 	blastp_std = bw.run_blastdb_aliastool(blastdb_aliastool_path,
 											ids_file,
 											binary_file)
@@ -1836,6 +1837,7 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	
 	max_hsps = config['BLAST max hsps']
 	evalue = config['BLAST evalue']
+	print(f"[DEBUG BLAST] - within select_representatives function before running blast wrapper run_blast function")
 
 	blastp_std = bw.run_blast(
 		blastp_path,
@@ -2372,11 +2374,30 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		self_score_dir = fo.join_paths(reps_protein_dir, ['self_scores'])
 		fo.create_directory(self_score_dir)
 		
-		self_scores = cf.determine_self_scores(concat_full_reps, self_score_dir,
-											   makeblastdb_path, blastp_path,
-											   'prot',
-											   config['CPU cores'],
-											   blastdb_aliastool_path)
+		### RAAH WARNING YOU'RE NOW DEFINING SAME VALUES AS FURTHER DOWN FOR RUN_BLAST, CHANGE THIS AT SOME POINT SUCH THAT IT'S ONLY DEFINED ONE PLACE
+		### RAAH - changing max_target_seqs to accomodate new parameters
+		if config['BLAST max target seqs'] is None:
+			# However, runtime can also increase a lot when processing some datasets
+			max_targets_value = 500
+		else: 
+			max_targets_value = config['BLAST max target seqs']
+			
+		max_hsps = config['BLAST max hsps']
+		evalue = config['BLAST evalue']
+		threads = config['CPU cores']
+		print(f"[DEBUG BLAST] - within allele_calling function before running determine_self_scores which  calles blast wrapper run_blast function")
+
+		self_scores = cf.determine_self_scores(concat_full_reps,
+										 		self_score_dir,
+												makeblastdb_path,
+												blastp_path,
+												'prot',
+												threads,
+												blastdb_aliastool_path,
+												max_hsps,
+												max_targets_value,
+												evalue)
+
 		print(f"[DEBUG] self_scores: type={type(self_scores)}, None? {self_scores is None}, length={len(self_scores) if self_scores is not None else 'N/A'}")
 
 		# persist or delete file as needed
@@ -2456,14 +2477,31 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	# BLASTp if there are clusters with n>1
 	excluded = []
 	if len(clusters) > 0:
+		### RAAH REDUNDANCY
+		if config['BLAST max target seqs'] is None:
+			# However, runtime can also increase a lot when processing some datasets
+			max_targets_value = 500
+		else: 
+			max_targets_value = config['BLAST max target seqs']
+			
+		max_hsps = config['BLAST max hsps']
+		evalue = config['BLAST evalue']
+		threads = config['CPU cores']
+		
 		# BLAST representatives against clustered sequences
 		print('Aligning cluster representatives against clustered proteins...')
 		blast_results, blast_results_dir = cf.blast_clusters(clusters, all_prots,
-															 clustering_dir, blastp_path,
-															 makeblastdb_path,
-															 config['CPU cores'],
-															 blastdb_aliastool_path,
-															 True)
+													   		clustering_dir, blastp_path,
+															makeblastdb_path,
+															config['CPU cores'],
+															blastdb_aliastool_path,
+															True,
+															threads,
+															max_hsps,
+															max_targets_value,
+															evalue)
+
+		print('[DEBUG] - AFTER BLAST CLUSTER')
 
 		blast_files = im.flatten_list(blast_results)
 
@@ -2594,6 +2632,8 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		remaining_seqids_file = fo.join_paths(iteration_directory, ['unclassified_seqids_{0}.txt'.format(iteration)])
 		fo.write_lines(unclassified_seqids, remaining_seqids_file)
 		binary_file = f'{remaining_seqids_file}.bin'
+
+		print(f"[DEBUG BLAST] - within allele_calling function before running blast wrapper run_blastdb_aliastool function")
 		blastp_std = bw.run_blastdb_aliastool(blastdb_aliastool_path,
 												remaining_seqids_file,
 												binary_file)
@@ -2633,20 +2673,61 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 			
 			max_hsps = config['BLAST max hsps']
 			evalue = config['BLAST evalue']
-			
+			threads = config['CPU cores']
+			print(f"[DEBUG BLAST] - within allele_calling function before running blast wrapper run_blast function")
+
 			blast_inputs.append([
 				blastp_path,
 				blast_db,
 				file,
 				outfile,
-				max_hsps,                     # threads here was already 1 in your code
-				1,                     # keep your existing positional arg as-is
+				max_hsps,               # threads here was already 1 in your code
+				threads,                     # keep your existing positional arg as-is
 				remaining_seqids_file, # ids_file
 				'blastp',
 				max_targets_value, # was 500
 				evalue,      # was None
 				bw.run_blast
 			])
+
+		"""
+		srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance 
+			CHEWBBACA/chewBBACA.py AlleleCall -i /users/data/Projects/FBI_SOFI/proj/chewBBACA/Analysis/test_SOFI_ugerm_chew_20250630/test_1_sample/blast_gene_call/ 
+			-g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ 
+			-o /dpssi/home/henras/ChewieTest/fbi/ --cpu 6 --cds
+		
+		[DEBUG BLAST] - within allele_calling function before running blast wrapper run_blast function
+
+		[DEBUG] run_blast ['/users/data/SSI/Conda_envs/FBI_cgMLST_call/bin/blastp', 
+			'-db', '/dpssi/home/henras/ChewieTest/fbi/results_20250902T112912/temp/5_representative_determination/BLASTp_db/unclassified_proteins', 
+			'-query', '/dpssi/home/henras/ChewieTest/fbi/results_20250902T112912/temp/5_representative_determination/iteration_1/BLASTp_infiles/concat_reps2801-2900.fasta', 
+			'-out', '/dpssi/home/henras/ChewieTest/fbi/results_20250902T112912/temp/5_representative_determination/iteration_1/BLASTp_outfiles/concat_reps2801-2900_blastout_iter1.tsv', 
+			'-outfmt', '6 qseqid qstart qend qlen sseqid slen score', 
+			'-num_threads', '5', 
+			'-seqidlist', '/dpssi/home/henras/ChewieTest/fbi/results_20250902T112912/temp/5_representative_determination/iteration_1/unclassified_seqids_1.txt.bin', 
+			'-task', 'blastp', '-max_target_seqs', '500']
+
+		----------------
+
+		srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance 
+			CHEWBBACA/chewBBACA.py AlleleCall -i /users/data/Projects/FBI_SOFI/proj/chewBBACA/Analysis/test_SOFI_ugerm_chew_20250630/test_1_sample/blast_gene_call/ 
+			-g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ 
+			-o /dpssi/home/henras/ChewieTest/fbi/ --cpu 6 --cds --blast-max-target-seqs 2000 --blast-max-hsps 2 --blast-evalue 0.01
+
+		[DEBUG BLAST] - within allele_calling function before running blast wrapper run_blast function
+		
+		[DEBUG] run_blast ['/users/data/SSI/Conda_envs/FBI_cgMLST_call/bin/blastp', 
+			'-db', '/dpssi/home/henras/ChewieTest/fbi/results_20250902T115036/temp/5_representative_determination/BLASTp_db/unclassified_proteins', 
+			'-query', '/dpssi/home/henras/ChewieTest/fbi/results_20250902T115036/temp/5_representative_determination/iteration_1/BLASTp_infiles/concat_reps301-400.fasta', 
+			'-out', '/dpssi/home/henras/ChewieTest/fbi/results_20250902T115036/temp/5_representative_determination/iteration_1/BLASTp_outfiles/concat_reps301-400_blastout_iter1.tsv', 
+			'-outfmt', '6 qseqid qstart qend qlen sseqid slen score', 
+			'-num_threads', '6', 
+			'-seqidlist', '/dpssi/home/henras/ChewieTest/fbi/results_20250902T115036/temp/5_representative_determination/iteration_1/unclassified_seqids_1.txt.bin', 
+			'-task', 'blastp', 
+			'-max_hsps', '2', '-max_target_seqs', '2000', '-evalue', '0.01']
+
+		"""
+
 
 		# BLAST representatives against unclassified sequences
 		blastp_results = mo.map_async_parallelizer(blast_inputs,
@@ -2824,10 +2905,30 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 			# Determine self-score for new reps
 			candidates_blast_dir = fo.join_paths(new_reps_directory, ['representatives_self_score'])
 			fo.create_directory(candidates_blast_dir)
-			new_self_scores = cf.determine_self_scores(concat_repy, candidates_blast_dir,
-													   makeblastdb_path, blastp_path,
-													   'prot', config['CPU cores'],
-													   blastdb_aliastool_path)
+
+			### RAAH - CONSIDER CHANGING THIS AGAIN SINCE ITS REDUNDANT - BUT FOR NOW KEEP IT FOR CHECKS
+			if config['BLAST max target seqs'] is None:
+				# However, runtime can also increase a lot when processing some datasets
+				max_targets_value = 500
+			else: 
+				max_targets_value = config['BLAST max target seqs']
+				
+			max_hsps = config['BLAST max hsps']
+			evalue = config['BLAST evalue']
+			threads = config['CPU cores']
+			print(f"[DEBUG BLAST] - within allele_calling function before running determine_self_scores which  calles blast wrapper run_blast function")
+
+			new_self_scores = cf.determine_self_scores(concat_repy,
+										 		candidates_blast_dir,
+												makeblastdb_path,
+												blastp_path,
+												'prot',
+												threads,
+												blastdb_aliastool_path,
+												max_hsps,
+												max_targets_value,
+												evalue)
+
 
 			# This includes self-score for candidates that are not added
 			# (e.g. classification changes due to multiple matches)

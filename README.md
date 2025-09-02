@@ -12,7 +12,10 @@
 * fo.move_file(results['invalid_alleles'][0], output_directory) -> TypeError: 'NoneType' object is not subscriptable
 * for self_scores of Nonetype returns no binary self_scores. If binary self_scores exist and no new novel alleles are to be added, the existing self_score remains unchanged and not overwritten.
 * Added both the fbi_allelecaller (`AlleleCall`) and kept the original chewbbaca allele caller (`AlleleCallOrig`) without any changes to fit with the github [chewBBACA](https://github.com/B-UMMI/chewBBACA/)
-- 
+* added arguments to the fbi allelecaller to represent the `BLAST max target seqs`, `BLAST max hsps`, `BLAST evalue` 
+* changed the `run_blast` function in blast_wrapper.py and changed all functions related to that! While keeping an original copy of the changed functions to fit with `AlleleCallOrig`, e.g. `run_blast_orig`.
+* added cleanup of selfscore files, if it exist and are "corrupted" containing `None` value, it will automatically be removed.
+
 ### Example of run on ugerm
 ```
 srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i /users/data/Projects/FBI_ekstern_data/proj/salmonella/events/25-00063/blast_gene_call/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o /dpssi/home/henras/ChewieTest/fbi/ --cpu 6 --cds
