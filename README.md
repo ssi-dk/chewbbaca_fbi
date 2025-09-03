@@ -20,6 +20,8 @@
 ```
 srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i /users/data/Projects/FBI_ekstern_data/proj/salmonella/events/25-00063/blast_gene_call/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o /dpssi/home/henras/ChewieTest/fbi/ --cpu 6 --cds
 
+srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance CHEWBBACA/chewBBACA.py AlleleCall -i /users/data/Projects/FBI_SOFI/proj/chewBBACA/Analysis/test_SOFI_ugerm_chew_20250630/test_1_sample/blast_gene_call/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o /dpssi/home/henras/ChewieTest/fbi/ --cpu 6 --cds --blast-max-target-seqs 2000 --blast-max-hsps 2 --blast-evalue 0.05
+
 srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCallOrig -i /users/data/Projects/FBI_ekstern_data/proj/salmonella/events/25-00063/blast_gene_call/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o /dpssi/home/henras/ChewieTest/fbi/ --cpu 6 --cds
 ```
 

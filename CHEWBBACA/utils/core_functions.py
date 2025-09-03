@@ -716,8 +716,81 @@ def cluster_intra_filter(clusters, sequences, word_size,
 
 	return [pruned_clusters, intra_excluded]
 
-
 def blast_clusters(clusters, sequences, output_directory,
+				   blastp_path, makeblastdb_path, cpu_cores,
+				   blastdb_aliastool_path, only_rep=False,
+				   blast_threads=1,max_hsps=None,max_targets=None, evalue=None):
+	"""Use BLAST to align sequences in the same clusters.
+
+	Parameters
+	----------
+	clusters : dict
+		Dictionary with representative sequence identifiers
+		as keys and lists of tuples as values. Each tuple
+		contains a sequence identifier of a clustered
+		sequence, the proportion of shared kmers with the
+		representative and the length of the clustered
+		sequence.
+	sequences : dict
+		Path to the FASTA file that contains the sequences in
+		the clusters.
+	output_directory : str
+		Path to the directory where the clustering results
+		will be saved to.
+	blastp_path : str
+		Path to the `BLASTp` executable.
+	makeblastdb_path : str
+		Path to the `makeblastdb` executable.
+	cpu_cores : int
+		Number of BLASTp processes to run in parallel.
+	blastdb_aliastool_path : str
+		Path to the blastalias_tool executable to convert
+		seqid files to binary format.
+	only_rep
+
+	Returns
+	-------
+	blast_results : list
+		List with paths to the files with BLASTp results
+		(one file per cluster).
+	"""
+	print("[DEBUG] - INSIDE BLAST_CLUSTERS")
+	# Create directory to store BLASTp database
+	blast_db_dir = fo.join_paths(output_directory, ['BLASTp_db'])
+	fo.create_directory(blast_db_dir)
+	# Create BLAST DB
+	blast_db = fo.join_paths(blast_db_dir, ['distinct_proteins'])
+	db_std = bw.make_blast_db(makeblastdb_path, sequences, blast_db, 'prot')
+
+	blastp_results_dir = os.path.join(output_directory, 'BLASTp_outfiles')
+	fo.create_directory(blastp_results_dir)
+
+	# Create TXT files with the list of sequences per cluster
+	seqids_to_blast = sc.blast_seqids(clusters, blastp_results_dir, only_rep)
+
+	# Distribute clusters per available cores
+	process_num = 20 if cpu_cores <= 20 else cpu_cores
+	splitted_seqids = mo.distribute_loci(seqids_to_blast, process_num, 'seqcount')
+	
+	#cluster_blaster_orig calls run_blast
+	 
+	common_args = [sequences, blastp_results_dir, blastp_path,
+				   blast_db, blastdb_aliastool_path, only_rep, 
+				   blast_threads,max_hsps,max_targets, evalue,
+				   sc.cluster_blaster]
+
+	splitted_seqids = [[s, *common_args] for s in splitted_seqids]
+
+	# BLAST sequences in a cluster against every sequence in that cluster
+	blast_results = mo.map_async_parallelizer(splitted_seqids,
+											  mo.function_helper,
+											  cpu_cores,
+											  show_progress=True)
+
+	return [blast_results, blastp_results_dir]
+
+
+def blast_clusters_orig(clusters, sequences, output_directory,
 				   blastp_path, makeblastdb_path, cpu_cores,
 				   blastdb_aliastool_path, only_rep=False):
 	"""Use BLAST to align sequences in the same clusters.
@@ -754,6 +827,7 @@ def blast_clusters(clusters, sequences, output_directory,
 		List with paths to the files with BLASTp results
 		(one file per cluster).
 	"""
+	print("[DEBUG] - INSIDE BLAST_CLUSTERS_ORIG")
 	# Create directory to store BLASTp database
 	blast_db_dir = fo.join_paths(output_directory, ['BLASTp_db'])
 	fo.create_directory(blast_db_dir)
@@ -771,7 +845,7 @@ def blast_clusters(clusters, sequences, output_directory,
 	process_num = 20 if cpu_cores <= 20 else cpu_cores
 	splitted_seqids = mo.distribute_loci(seqids_to_blast, process_num, 'seqcount')
 	common_args = [sequences, blastp_results_dir, blastp_path,
-				   blast_db, blastdb_aliastool_path, only_rep, sc.cluster_blaster]
+				   blast_db, blastdb_aliastool_path, only_rep, sc.cluster_blaster_orig]
 	splitted_seqids = [[s, *common_args] for s in splitted_seqids]
 
 	# BLAST sequences in a cluster against every sequence in that cluster
@@ -781,7 +855,6 @@ def blast_clusters(clusters, sequences, output_directory,
 											  show_progress=True)
 
 	return [blast_results, blastp_results_dir]
-
 
 def compute_bsr(subject_score, query_score):
 	"""Compute the BLAST Score Ratio for an alignment between two sequences.
@@ -803,8 +876,179 @@ def compute_bsr(subject_score, query_score):
 
 	return bsr
 
-
 def determine_self_scores(fasta_file, output_directory, makeblastdb_path,
+						  blast_path, db_type, blast_threads, blastdb_aliastool_path,
+						  max_hsps=None,max_targets=None, evalue=None):
+	"""Compute the self-alignment raw score for sequences in a FASTA file.
+
+	Parameters
+	----------
+	fasta_file : str
+		Path to the FASTA file that contains the sequences.
+	output_directory : str
+		Path to the working directory.
+	makeblastdb_path : str
+		Path to the 'makeblastdb' executable.
+	blast_path : str
+		Path to the BLASTp/n executable.
+	db_type : str
+		Type of the database, nucleotide (nuc) or
+		protein (prot).
+	blast_threads : int
+		Number of threads/cores used to run BLAST.
+	blastdb_aliastool_path : str
+		Path to the blastalias_tool executable to convert
+		seqid files to binary format.
+
+	Returns
+	-------
+	self_scores : dict
+		Dictionary with sequence identifiers as keys and
+		tuples with the sequence length and the raw score
+		of the self-alignment as values.
+	"""
+	blast_db_dir = fo.join_paths(output_directory, ['BLASTp_db'])
+	fo.create_directory(blast_db_dir)
+	blast_db = fo.join_paths(blast_db_dir, [fo.file_basename(fasta_file, False)])
+	# Will not work if file contains duplicates
+	db_std = bw.make_blast_db(makeblastdb_path, fasta_file, blast_db, db_type)
+
+	# Split Fasta file to BLAST short sequences (<30aa) separately
+	# only possible to have alleles <30aa with non-default schemas
+	above_outfile, below_outfile = fao.split_seqlength(fasta_file,
+													   output_directory,
+													   ct.BLAST_TASK_THRESHOLD['blastp'])
+
+	total_seqids = above_outfile[0] + below_outfile[0]
+	all_seqids = above_outfile[1] + below_outfile[1]
+
+	if above_outfile[0] > 0:
+		above_outdir = fo.join_paths(output_directory, ['above'])
+		fo.create_directory(above_outdir)
+		# Divide FASTA file into groups of 100 sequences to reduce
+		# execution time for large sequence sets
+		split_fastas = fao.split_seqcount(above_outfile[2], above_outdir, 100)
+
+		# Create TXT with list of sequence identifiers
+		seqids_files = []
+		for f in split_fastas:
+			seqids = list(f[1])
+			seqids_file = fo.join_paths(above_outdir, [fo.file_basename(f[0], False)])
+			fo.write_lines(seqids, seqids_file)
+			seqids_files.append(seqids_file)
+
+		binary_seqid_files = []
+		for file in seqids_files:
+			binary_file = f'{file}.bin'
+			blast_std = bw.run_blastdb_aliastool(blastdb_aliastool_path,
+													file,
+													binary_file)
+			binary_seqid_files.append(binary_file)
+		seqids_files = binary_seqid_files
+	# This should not happen or be very rare, but just in case
+	else:
+		split_fastas = []
+
+	# Create directory to store results from final BLASTp
+	final_blastp_dir = fo.join_paths(output_directory, ['BLASTp_results'])
+	fo.create_directory(final_blastp_dir)
+	blast_outputs = ['{0}/{1}_blast_out.tsv'.format(final_blastp_dir,
+													fo.file_basename(file[0], False))
+					 for file in split_fastas]
+
+	# Add common arguments to all sublists
+	blast_inputs = [[blast_path, blast_db, file[0],
+					 blast_outputs[i], 1, 1,
+					 seqids_files[i], 'blastp', None,
+					 None, bw.run_blast]
+					for i, file in enumerate(split_fastas)]
+
+	# Add file with short sequences
+	if below_outfile[0] > 0:
+		seqids = below_outfile[1]
+		seqids_file = fo.join_paths(output_directory, [fo.file_basename(below_outfile[2], False)])
+		fo.write_lines(seqids, seqids_file)
+
+		binary_file = f'{seqids_file}.bin'
+		blast_std = bw.run_blastdb_aliastool(blastdb_aliastool_path,
+												seqids_file,
+												binary_file)
+		seqids_file = binary_file
+
+		below_blastout = '{0}/{1}_blastout.tsv'.format(final_blastp_dir,
+														fo.file_basename(below_outfile[2], False))
+		blast_outputs.append(below_blastout)
+		blast_inputs.append([blast_path, blast_db, below_outfile[2],
+							 below_blastout, 1, 1,
+							 seqids_file, 'blastp-short', None,
+							 None, bw.run_blast])
+
+	blast_results = mo.map_async_parallelizer(blast_inputs,
+											  mo.function_helper,
+											  blast_threads,
+											  show_progress=False)
+
+	# Concatenate files with BLASTp results
+	blast_output = fo.join_paths(final_blastp_dir, ['blastout_concat.tsv'])
+	blast_output = fo.concatenate_files(blast_outputs, blast_output)
+
+	current_results = fo.read_tabular(blast_output)
+	# Get raw score and sequence length
+	# multiply by 3 to get DNA sequence length and add 3 to count stop codon
+	self_results = [line for line in current_results if line[0] == line[4]]
+	self_scores = {}
+	for line in self_results:
+		# multiply by 3 to get DNA sequence length
+		# add 3 to count stop codon
+		dna_length = (int(line[3])*3)+3
+		self_scores[line[0]] = (dna_length, float(line[6]))
+
+	# Determine if we got the score for all representatives
+	if len(self_scores) < total_seqids:
+		missing = [seqid
+				   for seqid in all_seqids
+				   if seqid not in [line[0] for line in self_results]]
+		# Index FASTA file
+		concat_reps_index = fao.index_fasta(fasta_file)
+		# Get all representatives that do not have a self-score
+		for seqid in missing:
+			current_rep = concat_reps_index[seqid]
+			record = fao.fasta_str_record(ct.FASTA_RECORD_TEMPLATE, [current_rep.id, str(current_rep.seq)])
+			rep_file = fo.join_paths(output_directory, [f'{current_rep.id}_solo.fasta'])
+			fo.write_lines([record], rep_file)
+			# Create file with representative seqid to only compare against self
+			id_file = fo.join_paths(output_directory, [f'{current_rep.id}_ids.txt'])
+			fo.write_lines([current_rep.id], id_file)
+
+			binary_file = f'{id_file}.bin'
+			blast_std = bw.run_blastdb_aliastool(blastdb_aliastool_path,
+													id_file,
+													binary_file)
+			id_file = binary_file
+			rep_blastout = fo.join_paths(output_directory, [f'{current_rep.id}_blastout.tsv'])
+			# Cannot get self-alignemnt for some sequences if composition-based stats is enabled
+			blast_std = bw.run_blast(blast_path, 
+										blast_db,
+										rep_file,
+										rep_blastout,
+										max_hsps,
+										blast_threads,
+										id_file,
+										'blastp',
+										max_targets,
+										evalue,
+										0)
+			rep_results = fo.read_tabular(rep_blastout)
+			if len(rep_results) > 0:
+				dna_length = (int(rep_results[0][3])*3)+3
+				self_scores[rep_results[0][0]] = (dna_length, float(rep_results[0][6]))
+			else:
+				print('Could not determine the self-alignment raw '
+					  f'score for {rep_results[0][0]}')
+
+	return self_scores
+
+def determine_self_scores_orig(fasta_file, output_directory, makeblastdb_path,
 						  blast_path, db_type, blast_threads, blastdb_aliastool_path):
 	"""Compute the self-alignment raw score for sequences in a FASTA file.
 
@@ -966,7 +1210,6 @@ def determine_self_scores(fasta_file, output_directory, makeblastdb_path,
 					  f'score for {rep_results[0][0]}')
 
 	return self_scores
-
 
 def write_coordinates_file(coordinates_file, output_file):
 	"""Write genome CDS coordinates to a TSV file.
