@@ -46,3 +46,81 @@ Check our [Changelog](https://github.com/B-UMMI/chewBBACA/blob/master/CHANGELOG.
 When using chewBBACA, please use the following citation:
 
 > Silva M, Machado MP, Silva DN, Rossi M, Moran-Gilad J, Santos S, Ramirez M, Carriço JA. 2018. chewBBACA: A complete suite for gene-by-gene schema creation and strain identification. Microb Genom 4:000166. [doi:10.1099/mgen.0.000166](doi:10.1099/mgen.0.000166)
+
+### TESTS - 04-09-2025
+
+1. Comparing all three commands first on BN blast gene call results
+*    srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i ../data_test/BN/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/BN/ --cpu 6 --cds  
+    - results_20250904T113211
+*   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCallOrig -i ../data_test/BN/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/BN/ --cpu 6 --cds
+    - results_20250904T114001
+*   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i ../data_test/BN/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/BN/ --cpu 6 --cds --blast-max-target-seqs 2000 --blast-max-hsps 2 --blast-evalue 0.05
+    - results_20250904T123824
+2. Comparing all three commands first on SOFI blast gene call results
+*   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i ../data_test/SOFI/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/SOFI/ --cpu 6 --cds
+    - /dpssi/home/henras/chewbbaca_fbi/results_test/SOFI/results_20250904T124524
+*   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCallOrig -i ../data_test/SOFI/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/SOFI/ --cpu 6 --cds
+    - /dpssi/home/henras/chewbbaca_fbi/results_test/SOFI/results_20250904T125158
+*   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i ../data_test/SOFI/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/SOFI/ --cpu 6 --cds --blast-max-target-seqs 2000 --blast-max-hsps 2 --blast-evalue 0.05
+    - /dpssi/home/henras/chewbbaca_fbi/results_test/SOFI/results_20250904T125952
+3. Comparing all three commands first on UGERM blast gene call results
+*   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i ../data_test/Ugerm/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/Ugerm --cpu 6 --cds
+    - /dpssi/home/henras/chewbbaca_fbi/results_test/Ugerm/results_20250904T130646
+*   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCallOrig -i ../data_test/Ugerm/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/Ugerm --cpu 6 --cds
+    - /dpssi/home/henras/chewbbaca_fbi/results_test/Ugerm/results_20250904T131417
+*   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i ../data_test/Ugerm/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/Ugerm --cpu 6 --cds --blast-max-target-seqs 2000 --blast-max-hsps 2 --blast-evalue 0.05
+    - /dpssi/home/henras/chewbbaca_fbi/results_test/Ugerm/results_20250904T132138
+4. Pairwise comparisons of the results based on the input
+*   
+*   
+*   
+
+### CHECKING if all files across the three datasets (BN, SOFI, SKESA) commands are identical 
+```
+find results_* -type f -exec md5sum {} + | awk '{gsub(".*/","",$2); md5s[$2]=md5s[$2]"\t"$1; seen[$2][$1]++} END{for(f in md5s){status=(length(seen[f])==1?"identical":"different"); print f md5s[f] "\t" status}}' | sort
+```
+Example of the md5sums of BN results
+```
+find BN/results_* -type f -exec md5sum {} + | awk '{gsub(".*/","",$2); md5s[$2]=md5s[$2]"\t"$1; seen[$2][$1]++} END{for(f in md5s){status=(length(seen[f])==1?"identical":"different"); print f md5s[f] "\t" status}}' | sort
+invalid_cds.txt f7bce31ea228591fa61042362fe21d30        f7bce31ea228591fa61042362fe21d30        f7bce31ea228591fa61042362fe21d30        identical
+loci_summary_stats.tsv  4df9727634b176b0ab24604ddc9a8ead        4df9727634b176b0ab24604ddc9a8ead        4df9727634b176b0ab24604ddc9a8ead        identical
+logging_info.txt        0ee4abddc6dd5ecac6c55f6a0fe8fb21        c8e814f5d65504f30aeef218514fbdbc        cf05356436e52f01c2cab223e84bfe93        different
+paralogous_counts.tsv   cf217118247ae9a5e08339360a4be452        cf217118247ae9a5e08339360a4be452        cf217118247ae9a5e08339360a4be452        identical
+paralogous_loci.tsv     bf96303c1e604b3dced432f990d59a01        bf96303c1e604b3dced432f990d59a01        bf96303c1e604b3dced432f990d59a01        identical
+results_alleles.tsv     dc95c78f69b9b3c15fa0ffb1f7c8ed21        dc95c78f69b9b3c15fa0ffb1f7c8ed21        dc95c78f69b9b3c15fa0ffb1f7c8ed21        identical
+results_contigsInfo.tsv 5c4ac28d6bec3b16667c7a4ec5d8e2c6        5c4ac28d6bec3b16667c7a4ec5d8e2c6        5c4ac28d6bec3b16667c7a4ec5d8e2c6        identical
+results_statistics.tsv  7cceb3024ba8e06e660adc77a997096b        7cceb3024ba8e06e660adc77a997096b        7cceb3024ba8e06e660adc77a997096b        identical
+```
+
+Example of the md5sums of SOFI results
+```
+find SOFI/results_* -type f -exec md5sum {} + | awk '{gsub(".*/","",$2); md5s[$2]=md5s[$2]"\t"$1; seen[$2][$1]++} END{for(f in md5s){status=(length(seen[f])==1?"identical":"different"); print f md5s[f] "\t" status}}' | sort
+invalid_cds.txt 68b329da9893e34099c7d8ad5cb9c940        68b329da9893e34099c7d8ad5cb9c940        68b329da9893e34099c7d8ad5cb9c940        identical
+loci_summary_stats.tsv  3f61abc6788db5684b3bbc694cb99eec        3f61abc6788db5684b3bbc694cb99eec        3f61abc6788db5684b3bbc694cb99eec        identical
+logging_info.txt        35b5b801c0f0b43097a81c73127b181a        e97781a78747308051405d857b053b08        02576cba70521d74873ea16dac32e352        different
+paralogous_counts.tsv   cf217118247ae9a5e08339360a4be452        cf217118247ae9a5e08339360a4be452        cf217118247ae9a5e08339360a4be452        identical
+paralogous_loci.tsv     bf96303c1e604b3dced432f990d59a01        bf96303c1e604b3dced432f990d59a01        bf96303c1e604b3dced432f990d59a01        identical
+results_alleles.tsv     071c1a0e0d27d9255a4e7bf00f53ab48        071c1a0e0d27d9255a4e7bf00f53ab48        071c1a0e0d27d9255a4e7bf00f53ab48        identical
+results_contigsInfo.tsv 19a5bf003d6681e47531ddcc37305bf7        19a5bf003d6681e47531ddcc37305bf7        19a5bf003d6681e47531ddcc37305bf7        identical
+results_statistics.tsv  b4c7ecbec025a8c8b06f4c7e00480c1c        b4c7ecbec025a8c8b06f4c7e00480c1c        b4c7ecbec025a8c8b06f4c7e00480c1c        identical
+```
+
+Example of the md5sums of skesa results
+```
+find Ugerm/results_* -type f -exec md5sum {} + | awk '{gsub(".*/","",$2); md5s[$2]=md5s[$2]"\t"$1; seen[$2][$1]++} END{for(f in md5s){status=(length(seen[f])==1?"identical":"different"); print f md5s[f] "\t" status}}' | sort
+invalid_cds.txt 68b329da9893e34099c7d8ad5cb9c940        68b329da9893e34099c7d8ad5cb9c940        68b329da9893e34099c7d8ad5cb9c940        identical
+loci_summary_stats.tsv  79f7adfbe39ce21cd6f5bd8a249fc461        79f7adfbe39ce21cd6f5bd8a249fc461        79f7adfbe39ce21cd6f5bd8a249fc461        identical
+logging_info.txt        04f8fb229dbff0d302f00378f160c39b        3aff8f358c849c77ddffc83426c93f62        cf5302b91cc68093936c299da7326664        different
+paralogous_counts.tsv   cf217118247ae9a5e08339360a4be452        cf217118247ae9a5e08339360a4be452        cf217118247ae9a5e08339360a4be452        identical
+paralogous_loci.tsv     bf96303c1e604b3dced432f990d59a01        bf96303c1e604b3dced432f990d59a01        bf96303c1e604b3dced432f990d59a01        identical
+results_alleles.tsv     453f52a7fd59fa77628a472fcb92acb6        453f52a7fd59fa77628a472fcb92acb6        453f52a7fd59fa77628a472fcb92acb6        identical
+results_contigsInfo.tsv c958679468f8146dd37acd08ecb5aa28        c958679468f8146dd37acd08ecb5aa28        c958679468f8146dd37acd08ecb5aa28        identical
+results_statistics.tsv  5e3f791f7c7aef3dec1d1760742fbc05        5e3f791f7c7aef3dec1d1760742fbc05        5e3f791f7c7aef3dec1d1760742fbc05        identical
+```
+All files are identical (logging information is irrelevant) thus the commands with the fbi local changes are not affecting the actual functionality of ChewBBACA but it is only fixing some of the bugs we have identified within the code
+
+### TRANSFER TO SOFI
+# ensure identical environment
+```
+conda env export --prefix /users/data/SSI/Conda_envs/FBI_cgMLST_call > FBI_cgMLST_call_env.lock.yml
+```
