@@ -25,6 +25,7 @@ import json
 import socket
 from pathlib import Path
 from datetime import datetime, timezone
+import logging
 
 try:
 	from utils import (constants as ct,
@@ -100,6 +101,10 @@ def compute_loci_modes(loci_files, output_file):
 	fo.pickle_dumper(loci_modes, output_file)
 
 	return loci_modes
+
+def log_and_print(msg: str) -> None:
+    logging.info(msg)  # goes to file
+    print(msg)         # goes to terminal
 
 def create_hash_table(fasta_files, output_file, translation_table):
 	"""Create a hash table with allele hashes mapped to allele identifiers.
@@ -1194,7 +1199,7 @@ def assign_allele_ids(locus_files, ns, repeated, output_directory, loci_finder):
 	if len(novel_alleles) > 0:
 		novel_outfile = fo.join_paths(output_directory, [f'{locus_id}'])
 		fo.pickle_dumper(novel_alleles, novel_outfile)
-		print(f"[DEBUG] novel_alleles after pickle_dumper: type={type(novel_alleles)}, None? {novel_alleles is None}, length={len(novel_alleles) if novel_alleles is not None else 'N/A'}")
+		logging.info(f"novel_alleles after pickle_dumper: type={type(novel_alleles)}, None? {novel_alleles is None}, length={len(novel_alleles) if novel_alleles is not None else 'N/A'}")
 
 		return [locus_files[0], novel_outfile, total_novel]
 	
@@ -1250,18 +1255,18 @@ def create_novel_fastas(inferred_alleles, inferred_representatives,
 		novel_alleles = ['>{0}_{1}\n{2}'.format(locus_id, a[1],
 												str(sequence_index.get(a[2]).seq))
 						 for a in current_novel]
-		print(f"[DEBUG] novel_alleles after index: type={type(novel_alleles)}, None? {novel_alleles is None}, length={len(novel_alleles) if novel_alleles is not None else 'N/A'}")
+		logging.info(f"novel_alleles after index: type={type(novel_alleles)}, None? {novel_alleles is None}, length={len(novel_alleles) if novel_alleles is not None else 'N/A'}")
 
 		# Create Fasta file with novel alleles
 		novel_file = fo.join_paths(output_directory, ['{0}.fasta'.format(locus_id)])
 		fo.write_lines(novel_alleles, novel_file)
 		updated_novel[locus_novel[0]].append(novel_file)
 		total_inferred += len(novel_alleles)
-		print(f"[DEBUG] total_inferred after novel_alleles: {total_inferred}")
+		logging.info(f"total_inferred after novel_alleles: {total_inferred}")
 
 		# Add representatives
 		novel_representatives = inferred_representatives.get(locus_id, None)
-		print(f"[DEBUG] novel_representatives afer inferred: type={type(novel_representatives)}, None? {novel_representatives is None}, length={len(novel_representatives) if novel_representatives is not None else 'N/A'}")
+		logging.info(f"novel_representatives afer inferred: type={type(novel_representatives)}, None? {novel_representatives is None}, length={len(novel_representatives) if novel_representatives is not None else 'N/A'}")
 
 		if novel_representatives is not None:
 			reps_sequences = ['>{0}_{1}\n{2}'.format(locus_id, a[2], str(sequence_index.get(a[0]).seq))
@@ -1377,7 +1382,7 @@ def process_blast_results(blast_results, bsr_threshold, query_scores):
 		# Might fail if it is not possible to get the query self-score
 		try:
 			bsr = cf.compute_bsr(raw_score, query_scores[query_id][1])
-			#print(f"[DEBUG] calculated bsr :{bsr}")
+			logging.info(f"calculated bsr :{bsr}")
 
 		except Exception as e:
 			#print(f'Could not get the self-score for the representative allele {query_id}', e)
@@ -1392,7 +1397,7 @@ def process_blast_results(blast_results, bsr_threshold, query_scores):
 
 			match_info[target_id] = (bsr, qstart, qend,
 									 target_length, query_length, query_id)
-			print(f"[DEBUG] filtered bsr :{bsr}")
+			logging.info(f"filtered bsr :{bsr}")
 
 	return match_info
 
@@ -1813,11 +1818,10 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	ids_file = fo.join_paths(output_directory,
 							 ['{0}_candidates_ids_{1}.fasta'.format(locus, iteration)])
 	fo.write_lines(list(representative_candidates.keys()), ids_file)
-	print(f"[DEBUG] representative_candidates before binary: type={type(representative_candidates)}, None? {representative_candidates is None}, length={len(representative_candidates) if representative_candidates is not None else 'N/A'}")
+	logging.info(f"representative_candidates before binary: type={type(representative_candidates)}, None? {representative_candidates is None}, length={len(representative_candidates) if representative_candidates is not None else 'N/A'}")
 
 	# Convert to binary format if BLAST>=2.10
 	binary_file = f'{ids_file}.bin'
-	print(f"[DEBUG BLAST] - within select_representatives function before running blast wrapper run_blastdb_aliastool function")
 	blastp_std = bw.run_blastdb_aliastool(blastdb_aliastool_path,
 											ids_file,
 											binary_file)
@@ -1842,7 +1846,6 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	
 	max_hsps = config['BLAST max hsps']
 	evalue = config['BLAST evalue']
-	print(f"[DEBUG BLAST] - within select_representatives function before running blast wrapper run_blast function")
 
 	blastp_std = bw.run_blast(
 		blastp_path,
@@ -1868,7 +1871,7 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	for line in blast_results:
 		line.append(cf.compute_bsr(float(line[6]), candidates_self_scores[line[0]][1]))
 
-	print(f"[DEBUG] blast_results: type={type(blast_results)}, None? {blast_results is None}, length={len(blast_results) if blast_results is not None else 'N/A'}")
+	logging.info(f"blast_results: type={type(blast_results)}, None? {blast_results is None}, length={len(blast_results) if blast_results is not None else 'N/A'}")
 
 	# Sort by sequence length to process longest candidates first
 	blast_results = sorted(blast_results, key=lambda x: int(x[3]))
@@ -1879,7 +1882,7 @@ def select_representatives(representative_candidates, locus, fasta_file,
 			excluded_candidates.add(r[4])
 
 	selected_candidates = set(representative_candidates.keys()) - excluded_candidates
-	print(f"[DEBUG] selected_candidates: type={type(selected_candidates)}, None? {selected_candidates is None}, length={len(selected_candidates) if selected_candidates is not None else 'N/A'}")
+	logging.info(f"selected_candidates: type={type(selected_candidates)}, None? {selected_candidates is None}, length={len(selected_candidates) if selected_candidates is not None else 'N/A'}")
 
 	selected = [(seqid, representative_candidates[seqid]) for seqid in selected_candidates]
 
@@ -1980,9 +1983,9 @@ def create_lock_file(lock_file: str | os.PathLike,
 				}, fh, indent=2)
 
 			if total_waited > 0:
-				print(f"[INFO] Acquired lock after waiting {total_waited // 60} min {total_waited % 60} sec.")
+				print(f"Acquired lock after waiting {total_waited // 60} min {total_waited % 60} sec.")
 			else:
-				print(f"[INFO] Acquired lock immediately: {lock_path}")
+				print(f"Acquired lock immediately: {lock_path}")
 			return lock_path
 		
 		except FileExistsError:
@@ -2005,9 +2008,9 @@ def create_lock_file(lock_file: str | os.PathLike,
 			total_waited += wait_seconds
 			minutes, seconds = divmod(total_waited, 60)
 			if minutes > 0:
-				print(f"[INFO] Waiting to acquire lock: {minutes} min {seconds} sec")
+				print(f"Waiting to acquire lock: {minutes} min {seconds} sec")
 			else:
-				print(f"[INFO] Waiting to acquire lock: {seconds} sec")
+				print(f"Waiting to acquire lock: {seconds} sec")
 
 def cleanup_lock_file(lock_file: str | os.PathLike) -> None:
 	"""
@@ -2043,7 +2046,7 @@ def cleanup_lock_file(lock_file: str | os.PathLike) -> None:
 				pass  # ignore JSON/parsing errors
 
 			lock_path.unlink()
-			msg = f"[INFO] Removed lock file {lock_path}"
+			msg = f"Removed lock file {lock_path}"
 			if held_for_str:
 				msg += f", held for {held_for_str}"
 			if pid:
@@ -2108,6 +2111,8 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		self-alignment BLASTp raw score, dictionary with information about
 		new representatives for each locus).
 	"""
+	logging.info(f"Calling function allele_calling with {fasta_files},{schema_directory},{temp_directory})")
+
 	# Get dictionary template to store variables to return
 	template_dict = ct.ALLELECALL_DICT
 
@@ -2227,13 +2232,13 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	# Create directory to store files from DNA deduplication
 	dna_dedup_dir = fo.join_paths(preprocess_dir, ['cds_deduplication'])
 	fo.create_directory(dna_dedup_dir)
-	print('Identifying distinct CDSs...')
+	log_and_print('Identifying distinct CDSs...')
 	dna_dedup_results = cf.exclude_duplicates(cds_files, dna_dedup_dir,
 											  config['CPU cores'],
 											  [unique_to_int, int_to_unique])
 
 	dna_distinct_htable, distinct_seqids, distinct_file, repeated = dna_dedup_results
-	print(f'Identified {len(dna_distinct_htable)} distinct CDSs.')
+	log_and_print(f'Identified {len(dna_distinct_htable)} distinct CDSs.')
 	template_dict['dna_fasta'] = distinct_file
 	template_dict['dna_hashtable'] = dna_distinct_htable
 
@@ -2256,13 +2261,13 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		classification_files[file] = file_path
 
 	# CDS exact matching
-	print(f'[INFO] matching CDS : \n {ct.CDS_EXACT} ')
+	print(f'{ct.CDS_EXACT}')
 	print('='*(len(ct.CDS_EXACT)+2))
 
 	matched_seqids = []
 	total_matches = 0
 	distinct_seqids_count = 0
-	print('Searching for CDS exact matches...')
+	log_and_print('Searching for CDS exact matches...')
 	# List files in pre-computed directory
 	dna_tables = fo.listdir_fullpath(pre_computed_dir, 'DNAtable')
 	for file in dna_tables:
@@ -2276,7 +2281,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		total_matches += dna_matches[1]
 		distinct_seqids_count += dna_matches[2]
 
-	print(f'Found {total_matches} exact matches ({distinct_seqids_count} distinct schema alleles).')
+	log_and_print(f'Found {total_matches} exact matches ({distinct_seqids_count} distinct schema alleles).')
 
 	# Save list of seqids that matched
 	dna_exact_outdir = fo.join_paths(preprocess_dir, ['cds_exact_matching'])
@@ -2288,20 +2293,20 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	# Exclude seqids that matched from distinct seqids
 	unclassified_seqids = im.filter_list(distinct_seqids, matched_seqids)
 
-	print(f'Unclassified CDSs: {len(unclassified_seqids)}')
+	log_and_print(f'Unclassified CDSs: {len(unclassified_seqids)}')
 
 	# User only wants to determine exact matches or all sequences were classified
 	if config['Mode'] == 1 or len(unclassified_seqids) == 0:
 		if len(unclassified_seqids) == 0:
-			print('[INFO] All CDSs matched exactly at DNA level; skipping translation and invalid-CDS stage.')
+			log_and_print('All CDSs matched exactly at DNA level; skipping translation and invalid-CDS stage.')
 		
 		template_dict['classification_files'] = classification_files
 		template_dict['protein_fasta'] = distinct_file
 		template_dict['unclassified_ids'] = unclassified_seqids
 		template_dict['representatives'] = {}
-		print(f"[DEBUG] exact match - template_dict['self_scores']: type={type(template_dict['self_scores'])}, None? {template_dict['self_scores'] is None}, length={len(template_dict['self_scores']) if template_dict['self_scores'] is not None else 'N/A'}")
-		print(f"[DEBUG] exact match - template_dict['invalid_alleles']: type={type(template_dict['invalid_alleles'])}, None? {template_dict['invalid_alleles'] is None}, length={len(template_dict['invalid_alleles']) if template_dict['invalid_alleles'] is not None else 'N/A'}")
-		print(f"[DEBUG] exact match - template_dict['representatives']: type={type(template_dict['representatives'])}, None? {template_dict['representatives'] is None}, length={len(template_dict['representatives']) if template_dict['representatives'] is not None else 'N/A'}")
+		logging.info(f"config['Mode'] == 1 or len(unclassified_seqids) == 0: exact match - template_dict['self_scores']: type={type(template_dict['self_scores'])}, None? {template_dict['self_scores'] is None}, length={len(template_dict['self_scores']) if template_dict['self_scores'] is not None else 'N/A'}")
+		logging.info(f"config['Mode'] == 1 or len(unclassified_seqids) == 0: exact match - template_dict['invalid_alleles']: type={type(template_dict['invalid_alleles'])}, None? {template_dict['invalid_alleles'] is None}, length={len(template_dict['invalid_alleles']) if template_dict['invalid_alleles'] is not None else 'N/A'}")
+		logging.info(f"config['Mode'] == 1 or len(unclassified_seqids) == 0: exact match - template_dict['representatives']: type={type(template_dict['representatives'])}, None? {template_dict['representatives'] is None}, length={len(template_dict['representatives']) if template_dict['representatives'] is not None else 'N/A'}")
 
 		return template_dict
 
@@ -2325,7 +2330,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	# Create directory to store translation results
 	cds_translation_dir = fo.join_paths(preprocess_dir, ['cds_translation'])
 	fo.create_directory(cds_translation_dir)
-	print(f'Translating {len(unclassified_seqids)} CDSs...')
+	log_and_print(f'Translating {len(unclassified_seqids)} CDSs...')
 	# This step excludes small sequences
 	ts_results = cf.translate_sequences(unclassified_seqids, distinct_file,
 										cds_translation_dir,
@@ -2334,7 +2339,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 										config['CPU cores'])
 
 	protein_file, ut_seqids, ut_lines = ts_results
-	print(f'\n{len(ut_seqids)} CDSs could not be translated.')
+	log_and_print(f'\n{len(ut_seqids)} CDSs could not be translated.')
 
 	# Create file with list of invalid CDSs
 	invalid_file = fo.join_paths(temp_directory, [ct.INVALID_CDS_BASENAME])
@@ -2344,7 +2349,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	invalid_counts = count_invalid([unique_to_int, int_to_unique], ut_seqids,
 								   dna_index, dna_distinct_htable)
 	template_dict['invalid_alleles'] = [invalid_file, invalid_counts]
-	print(f'Unclassified CDSs: {len(unclassified_seqids)-len(ut_seqids)}')
+	log_and_print(f'Unclassified CDSs: {len(unclassified_seqids)-len(ut_seqids)}')
 
 	# All sequences were excluded during translation
 	if len(unclassified_seqids)-len(ut_seqids) == 0:
@@ -2353,9 +2358,9 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		template_dict['unclassified_ids'] = unclassified_seqids
 		template_dict['representatives'] = {}
 		
-		print(f"[DEBUG] excluded translation - template_dict['self_scores']: type={type(template_dict['self_scores'])}, None? {template_dict['self_scores'] is None}, length={len(template_dict['self_scores']) if template_dict['self_scores'] is not None else 'N/A'}")
-		print(f"[DEBUG] excluded translation - template_dict['invalid_alleles']: type={type(template_dict['invalid_alleles'])}, None? {template_dict['invalid_alleles'] is None}, length={len(template_dict['invalid_alleles']) if template_dict['invalid_alleles'] is not None else 'N/A'}")
-		print(f"[DEBUG] excluded translation - template_dict['representatives']: type={type(template_dict['representatives'])}, None? {template_dict['representatives'] is None}, length={len(template_dict['representatives']) if template_dict['representatives'] is not None else 'N/A'}")
+		logging.info(f"len(unclassified_seqids)-len(ut_seqids) == 0: excluded translation - template_dict['self_scores']: type={type(template_dict['self_scores'])}, None? {template_dict['self_scores'] is None}, length={len(template_dict['self_scores']) if template_dict['self_scores'] is not None else 'N/A'}")
+		logging.info(f"len(unclassified_seqids)-len(ut_seqids) == 0: excluded translation - template_dict['invalid_alleles']: type={type(template_dict['invalid_alleles'])}, None? {template_dict['invalid_alleles'] is None}, length={len(template_dict['invalid_alleles']) if template_dict['invalid_alleles'] is not None else 'N/A'}")
+		logging.info(f"len(unclassified_seqids)-len(ut_seqids) == 0: excluded translation - template_dict['representatives']: type={type(template_dict['representatives'])}, None? {template_dict['representatives'] is None}, length={len(template_dict['representatives']) if template_dict['representatives'] is not None else 'N/A'}")
 
 		return template_dict
 
@@ -2372,7 +2377,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 
 	distinct_pseqids, representative_pseqids, representative_pfasta, _ = ds_results
 
-	print(f'Identified {len(distinct_pseqids)} distinct proteins.')
+	log_and_print(f'Identified {len(distinct_pseqids)} distinct proteins.')
 	template_dict['protein_hashtable'] = distinct_pseqids
 
 	# Identify exact matches at protein level
@@ -2411,7 +2416,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		# different CDSs may encode the same protein
 		previous_hashes = protein_matches[5]
 
-	print(f'Found {distinct_protids} exact matches ({distinct_seqids_count} distinct CDSs, {total_matches} total CDSs).')
+	log_and_print(f'Found {distinct_protids} exact matches ({distinct_seqids_count} distinct CDSs, {total_matches} total CDSs).')
 
 	# Save list of seqids that matched
 	protein_exact_outdir = fo.join_paths(preprocess_dir, ['protein_exact_matching'])
@@ -2426,7 +2431,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	unclassified_seqids = im.filter_list(representative_pseqids, matched_seqids)
 	total_selected = fao.get_sequences_by_id(protein_index, unclassified_seqids, unique_pfasta)
 
-	print(f'Unclassified proteins: {total_selected}')
+	log_and_print(f'Unclassified proteins: {total_selected}')
 
 	# User only wanted DNA and Protein exact matches or all sequences were classified
 	if config['Mode'] == 2 or len(unclassified_seqids) == 0:
@@ -2470,12 +2475,12 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	# Determine self-score for representatives if file is missing
 	self_score_file = fo.join_paths(schema_directory, ['short', 'self_scores'])
 
-	print(f"[DEBUG] self score exist? : {os.path.isfile(self_score_file)}")
+	logging.info(f"self score exist? : {os.path.isfile(self_score_file)}")
 
-	print(f'Representative BLASTp self-scores to be stored in {self_score_file}')
+	logging.info(f'Representative BLASTp self-scores to be stored in {self_score_file}')
 
 	if os.path.isfile(self_score_file) is False:
-		print('Determining BLASTp self-score for each representative...')
+		logging.info('Determining BLASTp self-score for each representative...')
 		# Determine for all loci, not just target loci
 		if len(repprot_to_locibase) > len(repprot_fastas):
 			concat_full_reps = fo.join_paths(reps_protein_dir, ['schema_loci_translated_representatives.fasta'])
@@ -2496,7 +2501,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		max_hsps = config['BLAST max hsps']
 		evalue = config['BLAST evalue']
 		threads = config['CPU cores']
-		print(f"[DEBUG BLAST] - within allele_calling function before running determine_self_scores which  calles blast wrapper run_blast function")
+		#print(f"[DEBUG BLAST] - within allele_calling function before running determine_self_scores which  calles blast wrapper run_blast function")
 
 		self_scores = cf.determine_self_scores(concat_full_reps,
 										 		self_score_dir,
@@ -2509,19 +2514,18 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 												max_targets_value,
 												evalue)
 
-		print(f"[DEBUG] self_scores: type={type(self_scores)}, None? {self_scores is None}, length={len(self_scores) if self_scores is not None else 'N/A'}")
+		logging.info(f"after self_scores = cf.determine_self_scores() : - self_scores: type={type(self_scores)}, None? {self_scores is None}, length={len(self_scores) if self_scores is not None else 'N/A'}")
 
 		# persist or delete file as needed
 		#self_scores = _persist_self_scores(self_scores, self_score_file)
 		self_scores = {k: v for k, v in (self_scores or {}).items() if valid_self_score(v)}
-		print(f"[DEBUG] self_scores (sanitized, in-memory only): n={len(self_scores)}")
 
 		#fo.pickle_dumper(self_scores, self_score_file)
 	elif os.path.isfile(self_score_file) is True:
 	    # Load existing file but do not re-write it here
 		self_scores = fo.pickle_loader(self_score_file)
 
-		print(f"[DEBUG] loaded self_scores from disk: type={type(self_scores)}, len={len(self_scores) if isinstance(self_scores, dict) else 'N/A'}")
+		logging.info(f"loaded self_scores from disk: type={type(self_scores)}, len={len(self_scores) if isinstance(self_scores, dict) else 'N/A'}")
 		
 		if os.path.isfile(self_score_file): 
 			with open(self_score_file, "rb") as f: 
@@ -2534,22 +2538,21 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 			if decoded is None:
 				# remove stale file if it exists
 				try:
-					print(f"[DEBUG] try to remove file if it exist {os.path.isfile(self_score_file)} and is None {decoded is None}")
+					logging.info(f"try to remove file if it exist {os.path.isfile(self_score_file)} and is None {decoded is None}")
 					os.remove(self_score_file)
-					print(f"[DEBUG] succesfully removed the file, if it still exist {os.path.isfile(self_score_file)}")
+					logging.info(f"succesfully removed the file, if it still exist {os.path.isfile(self_score_file)}")
 				except FileNotFoundError:
 					pass
 
 		# RAAH - sanity check
 		self_scores = {k: v for k, v in (self_scores or {}).items() if valid_self_score(v)}
-		print(f"[DEBUG] self_scores (sanitized from disk): n={len(self_scores)}")
 
 		#self_scores = _persist_self_scores(self_scores, self_score_file)
 
 	# Create Kmer index for representatives
 	print('Creating minimizer index for representative alleles...')
 	representatives = im.kmer_index(concat_reps, 5)
-	print(f'Created index with {len(representatives)} distinct minimizers for {len(loci_files)} loci.')
+	log_and_print(f'Created index with {len(representatives)} distinct minimizers for {len(loci_files)} loci.')
 
 	# Import unclassified proteins
 	proteins = fao.import_sequences(unique_pfasta)
@@ -2577,8 +2580,8 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	for k, v in clusters.items():
 		distinct_clustered = distinct_clustered.union(set([s[0] for s in v]))
 	total_clustered = len(distinct_clustered)
-	print(f'\nClustered {total_clustered} proteins into {len(clusters)} clusters.')
-	print(f'{len(proteins)-total_clustered} proteins were not added to any cluster.')
+	log_and_print(f'\nClustered {total_clustered} proteins into {len(clusters)} clusters.')
+	log_and_print(f'{len(proteins)-total_clustered} proteins were not added to any cluster.')
 
 	# Create Fasta file and index for unclassified proteins and schema representatives
 	all_prots = fo.join_paths(clustering_dir, ['distinct_proteins.fasta'])
@@ -2600,7 +2603,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		threads = config['CPU cores']
 		
 		# BLAST representatives against clustered sequences
-		print('Aligning cluster representatives against clustered proteins...')
+		log_and_print('Aligning cluster representatives against clustered proteins...')
 		blast_results, blast_results_dir = cf.blast_clusters(clusters, all_prots,
 													   		clustering_dir, blastp_path,
 															makeblastdb_path,
@@ -2611,8 +2614,6 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 															max_hsps,
 															max_targets_value,
 															evalue)
-
-		print('[DEBUG] - AFTER BLAST CLUSTER')
 
 		blast_files = im.flatten_list(blast_results)
 
@@ -2684,11 +2685,11 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 			# May have repeated elements due to same CDS matching different loci
 			excluded = set(excluded)
 
-		print(f'\nClassified {len(excluded)} distinct proteins.')
+		log_and_print(f'\nClassified {len(excluded)} distinct proteins.')
 
 	# Get seqids of remaining unclassified sequences
 	unclassified_seqids = list(set(unclassified_seqids)-set(excluded))
-	print(f'Unclassified proteins: {len(unclassified_seqids)}')
+	log_and_print(f'Unclassified proteins: {len(unclassified_seqids)}')
 
 	# User only wanted exact matches and clustering or all sequences were classified
 	if config['Mode'] == 3 or len(unclassified_seqids) == 0:
@@ -2744,7 +2745,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		fo.write_lines(unclassified_seqids, remaining_seqids_file)
 		binary_file = f'{remaining_seqids_file}.bin'
 
-		print(f"[DEBUG BLAST] - within allele_calling function before running blast wrapper run_blastdb_aliastool function")
+		#print(f"[DEBUG BLAST] - within allele_calling function before running blast wrapper run_blastdb_aliastool function")
 		blastp_std = bw.run_blastdb_aliastool(blastdb_aliastool_path,
 												remaining_seqids_file,
 												binary_file)
@@ -2785,7 +2786,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 			max_hsps = config['BLAST max hsps']
 			evalue = config['BLAST evalue']
 			threads = config['CPU cores']
-			print(f"[DEBUG BLAST] - within allele_calling function before running blast wrapper run_blast function")
+			#print(f"[DEBUG BLAST] - within allele_calling function before running blast wrapper run_blast function")
 
 			blast_inputs.append([
 				blastp_path,
@@ -3027,7 +3028,6 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 			max_hsps = config['BLAST max hsps']
 			evalue = config['BLAST evalue']
 			threads = config['CPU cores']
-			print(f"[DEBUG BLAST] - within allele_calling function before running determine_self_scores which  calles blast wrapper run_blast function")
 
 			new_self_scores = cf.determine_self_scores(concat_repy,
 										 		candidates_blast_dir,
@@ -3055,9 +3055,9 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 	template_dict['self_scores'] = self_scores
 	template_dict['representatives'] = new_reps
 	
-	print(f"[DEBUG] final return - template_dict['self_scores']: type={type(template_dict['self_scores'])}, None? {template_dict['self_scores'] is None}, length={len(template_dict['self_scores']) if template_dict['self_scores'] is not None else 'N/A'}")
-	print(f"[DEBUG] final return - template_dict['invalid_alleles']: type={type(template_dict['invalid_alleles'])}, None? {template_dict['invalid_alleles'] is None}, length={len(template_dict['invalid_alleles']) if template_dict['invalid_alleles'] is not None else 'N/A'}")
-	print(f"[DEBUG] final return - template_dict['representatives']: type={type(template_dict['representatives'])}, None? {template_dict['representatives'] is None}, length={len(template_dict['representatives']) if template_dict['representatives'] is not None else 'N/A'}")
+	logging.info(f"final return - template_dict['self_scores']: type={type(template_dict['self_scores'])}, None? {template_dict['self_scores'] is None}, length={len(template_dict['self_scores']) if template_dict['self_scores'] is not None else 'N/A'}")
+	logging.info(f"final return - template_dict['invalid_alleles']: type={type(template_dict['invalid_alleles'])}, None? {template_dict['invalid_alleles'] is None}, length={len(template_dict['invalid_alleles']) if template_dict['invalid_alleles'] is not None else 'N/A'}")
+	logging.info(f"final return - template_dict['representatives']: type={type(template_dict['representatives'])}, None? {template_dict['representatives'] is None}, length={len(template_dict['representatives']) if template_dict['representatives'] is not None else 'N/A'}")
 
 	return template_dict
 
@@ -3065,8 +3065,11 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 				 no_inferred, output_unclassified, output_missing, output_novel,
 				 no_cleanup, hash_profiles, ns, config, start_time):
 	
-	print(f' {ct.CONFIG_VALUES} ')
-	print('='*(len(ct.CONFIG_VALUES)+2))
+	cfg = str(ct.CONFIG_VALUES)
+	width = max(len(line) for line in cfg.splitlines())  # robust if multi-line
+	bar = '=' * (width + 2)
+	msg = f"{bar}\n Initiate Allele Calling calculations\n {cfg}\n{bar}"
+	log_and_print(msg)
 
 	if config['Prodigal mode'] == 'meta' and config['Prodigal training file'] is not None:
 		print('Prodigal mode is set to "meta". Will not use '
@@ -3074,14 +3077,15 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 		config['Prodigal training file'] = None
 
 	# Print config parameters
+	
 	for k, v in config.items():
-		print('{0}: {1}'.format(k, v))
+		log_and_print('{0}: {1}'.format(k, v))
 
 	# Read list of paths to input FASTA files
 	input_files = fo.read_lines(input_file, strip=True)
 	# Sort file paths
 	input_files = im.sort_iterable(input_files, sort_key=str.lower)
-	print('Number of inputs: {0}'.format(len(input_files)))
+	#print('Number of inputs: {0}'.format(len(input_files)))
 
 	# Get list of loci in the schema
 	schema_loci = fo.pickle_loader(fo.join_paths(schema_directory,
@@ -3093,7 +3097,7 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 	loci_to_call = fo.read_lines(loci_list)
 	loci_to_call = {file: schema_loci_paths.index(file)
 					for file in loci_to_call}
-	print('Number of loci: {0}'.format(len(loci_to_call)))
+	log_and_print('Number of loci: {0}'.format(len(loci_to_call)))
 
 	# Create regex compiler to find longest locus identifier in paths/strings
 	loci_ids = [fo.file_basename(file, False) for file in loci_to_call]
@@ -3105,10 +3109,10 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 	# Create directory to store intermediate files
 	temp_directory = fo.join_paths(output_directory, ['temp'])
 	fo.create_directory(temp_directory)
-	print(f'Intermediate files will be stored in {temp_directory}')
+	#print(f'Intermediate files will be stored in {temp_directory}')
 
-	print(f'\n {ct.PRECOMPUTED_DATA} ')
-	print('='*(len(ct.PRECOMPUTED_DATA)+2))
+	#print(f'\n {ct.PRECOMPUTED_DATA} ')
+	#sprint('='*(len(ct.PRECOMPUTED_DATA)+2))
 
 	# Read or compute locus allele size mode
 	loci_modes_file = fo.join_paths(schema_directory, ['loci_modes'])
@@ -3118,7 +3122,7 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 		print('Determining allele size mode for all loci...')
 		# Compute for all loci, not just for the subset of loci to call
 		loci_modes = compute_loci_modes(schema_loci_paths, loci_modes_file)
-	print(f'Loci allele size mode values stored in {loci_modes_file}')
+	#print(f'Loci allele size mode values stored in {loci_modes_file}')
 
 	# Check if schema contains folder with pre-computed hash tables
 	pre_computed_dir = fo.join_paths(schema_directory, ['pre_computed'])
@@ -3132,7 +3136,7 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 							   schema_loci_paths,
 							   config['Translation table'],
 							   config['CPU cores'])
-	print(f'Hash tables stored in {pre_computed_dir}')
+	#print(f'Hash tables stored in {pre_computed_dir}')
 
 	# Perform allele calling
 	results = allele_calling(input_files, schema_directory,
@@ -3150,13 +3154,12 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 	# Other modes do not and LNF classifications are considered Probable LNFs (PLNF)
 	if config['Mode'] != 4:
 		classification_labels[-1] = ct.PROBABLE_LNF
-		print(f"Running in mode {config['Mode']}. Renaming Locus Not Found (LNF) "
-			  "class to Probable LNF (PLNF).")
+		print(f"Running in mode {config['Mode']}. Renaming Locus Not Found (LNF) class to Probable LNF (PLNF).")
 
 	# Sort to get output order similar to chewBBACA v2
 	results['classification_files'] = dict(sorted(results['classification_files'].items()))
 
-	print(f'Creating file with genome coordinates profiles ({ct.RESULTS_COORDINATES_BASENAME})...')
+	log_and_print(f'Creating file with genome coordinates profiles ({ct.RESULTS_COORDINATES_BASENAME})...')
 	results_contigs = write_results_contigs(list(results['classification_files'].values()),
 											results['int_to_unique'],
 											output_directory,
@@ -3166,13 +3169,13 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 	outfile, repeated_info, repeated_counts = results_contigs
 
 	# Identify paralogous loci
-	print('Identifying paralogous loci and creating files with the list of paralogous '
+	log_and_print('Identifying paralogous loci and creating files with the list of paralogous '
 		  f'loci ({ct.PARALOGOUS_COUNTS_BASENAME} & {ct.PARALOGOUS_LOCI_BASENAME})...')
 	paralogous_info = identify_paralogous(repeated_info, output_directory)
-	print(f'Identified {paralogous_info[0]} paralogous loci.')
+	log_and_print(f'Identified {paralogous_info[0]} paralogous loci.')
 
 	# Assign allele identifiers to inferred alleles
-	print('Assigning allele identifiers to inferred alleles...')
+	log_and_print('Assigning allele identifiers to inferred alleles...')
 	# Create directory to store data for novel alleles
 	novel_directory = fo.join_paths(temp_directory, ['novel_alleles'])
 	novel_data_directory = fo.join_paths(novel_directory, ['data'])
@@ -3186,12 +3189,12 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 											  mo.function_helper,
 											  config['CPU cores'],
 											  show_progress=False)
-	print(f"[DEBUG] novel_alleles map_async_parallelizer: type={type(novel_alleles)}, None? {novel_alleles is None}, length={len(novel_alleles) if novel_alleles is not None else 'N/A'}")
+	logging.info(f"novel_alleles map_async_parallelizer: type={type(novel_alleles)}, None? {novel_alleles is None}, length={len(novel_alleles) if novel_alleles is not None else 'N/A'}")
 
 	# Only keep data for loci that have novel alleles
 	novel_alleles = [r for r in novel_alleles if r is not None]
 	novel_alleles_count = sum([locus_novel[2] for locus_novel in novel_alleles])
-	print(f'Assigned identifiers to {novel_alleles_count} new alleles for {len(novel_alleles)} loci.')
+	logging.info(f'Assigned identifiers to {novel_alleles_count} new alleles for {len(novel_alleles)} loci.')
 
 	updated_files = {}
 	if config['Mode'] != 1:
@@ -3206,15 +3209,15 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 			fo.pickle_dumper(current_novel, locus_novel[1])
 
 		reps_info = {}
-		print(f"[DEBUG] before mode 4 - reps_info = {type(reps_info)} and length {len(reps_info)}")
+		logging.info(f"before mode 4 - reps_info = {type(reps_info)} and length {len(reps_info)}")
 		if config['Mode'] == 4:
 			print('Getting data for new representative alleles...')
 
-			print(f"[DEBUG] about to dump representatives: type={type(results['representatives'])}, "
+			logging.info(f"about to dump representatives: type={type(results['representatives'])}, "
 				f"is None? {results['representatives'] is None}, "
 				f"len={len(results['representatives']) if results['representatives'] is not None else 'N/A'}")
 
-			print(f"[DEBUG] about to dump novel_alleles: type={type(novel_alleles)}, "
+			logging.info(f"about to dump novel_alleles: type={type(novel_alleles)}, "
 				f"is None? {novel_alleles is None}, "
 				f"len={len(novel_alleles) if novel_alleles is not None else 'N/A'}")
 
@@ -3227,20 +3230,20 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 					for e in current_results:
 						allele_id = [line[1] for line in current_novel if line[0] == e[1]]
 						# We might have representatives that were converted to NIPH but still appear in the list
-						print(f"[DEBUG] inside mode 4 - allele_id = {type(allele_id)} and length {len(allele_id)}")
+						logging.info(f"inside mode 4 - allele_id = {type(allele_id)} and length {len(allele_id)}")
 						if len(allele_id) > 0:
 							reps_info.setdefault(locus_id, []).append(list(e)+allele_id)
 
 			# RAAH
 			if no_inferred is False:
 				self_score_file = fo.join_paths(schema_directory, ['short', 'self_scores'])
-				print(f'[DEBUG] no_inferred is False - Adding the BLASTp self-score for the new representatives to {self_score_file}')
+				logging.info(f'no_inferred is False - Adding the BLASTp self-score for the new representatives to {self_score_file}')
 				
 				has_new_reps = any(reps_info.values()) if isinstance(reps_info, dict) else False
 				has_new_self_scores = isinstance(results.get('self_scores'), dict) and len(results['self_scores']) > 0
 
 				if not has_new_reps and not has_new_self_scores:
-					print("[INFO] No new representatives and no new self_scores calculated; leaving existing self_scores file untouched.")
+					print("No new representatives and no new self_scores calculated; leaving existing self_scores file untouched.")
 				else:
 					# Start from existing on-disk self_scores (if any), so we only merge / update.
 					base_scores = {}
@@ -3248,32 +3251,32 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 						loaded = fo.pickle_loader(self_score_file)
 						if isinstance(loaded, dict):
 							base_scores = loaded
-						print(f"[DEBUG] loaded self_scores from disk: type={type(base_scores)}, len={len(base_scores)}")
+						logging.info(f"loaded self_scores from disk: type={type(base_scores)}, len={len(base_scores)}")
 					else:
-						print("[DEBUG] self_scores file not found on disk; starting with empty dict")
+						print("self_scores file not found on disk; starting with empty dict")
 	
 					# Merge in any newly computed scores (if present)
 					if has_new_self_scores:
-						print(f"[DEBUG] merging {len(results['self_scores'])} new self_scores entries")
+						log_and_print(f"merging {len(results['self_scores'])} new self_scores entries")
 						for k, v in results['self_scores'].items():
 							base_scores[k] = v
 
 					# If there are new reps, remap their IDs to the new allele IDs and copy scores
 					if has_new_reps:
 						reps_to_del = set()
-						print(f"[DEBUG] reps_info type={type(reps_info)}, len={len(reps_info)}")
+						logging.info(f"reps_info type={type(reps_info)}, len={len(reps_info)}")
 
 						for locus_id, entries in reps_info.items():
-							print("[DEBUG] if reps info is empty does it enter this step and thus results['self_scores'] is not set therefore None")
+							logging.info("if reps info is empty does it enter this step and thus results['self_scores'] is not set therefore None")
 							for r in entries:
 								# r[0] = old representative seqid; r[-1] = new allele numeric id
 								old_id = r[0]
 								new_id = locus_id + '_' + r[-1]
-								print(f"[DEBUG] remapping old_id={old_id} → new_id={new_id}")
+								logging.info(f"remapping old_id={old_id} → new_id={new_id}")
 								if old_id in base_scores:
-									print(f"[DEBUG] base_scores[{old_id}] = {base_scores[old_id]}")
+									logging.info(f"base_scores[{old_id}] = {base_scores[old_id]}")
 								else:
-									print(f"[DEBUG] old_id {old_id} not found in base_scores")
+									logging.info(f"old_id {old_id} not found in base_scores")
 
 								# Copy old self-score forward if present
 								if old_id in base_scores and valid_self_score(base_scores[old_id]):
@@ -3285,19 +3288,19 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 							if old_id in base_scores:
 								del base_scores[old_id]
 						
-						print(f"[DEBUG] removed {len(reps_to_del)} old representative IDs")
+						logging.info(f"removed {len(reps_to_del)} old representative IDs")
 
 					# Final sanitize: keep only valid (len, score) tuples
 					before_len = len(base_scores)
 					base_scores = {k: v for k, v in (base_scores or {}).items() if valid_self_score(v)}
-					print(f"[DEBUG] sanitized self_scores: before={before_len}, after={len(base_scores)}")
+					logging.info(f"sanitized self_scores: before={before_len}, after={len(base_scores)}")
 
 					if base_scores:
 						fo.pickle_dumper(base_scores, self_score_file)
-						print(f"[INFO] self_scores updated with {len(base_scores)} entries at {self_score_file}.")
+						logging.info(f"self_scores updated with {len(base_scores)} entries at {self_score_file}.")
 					else:
 						# IMPORTANT: per requirement, do NOT remove or create the file
-						print("[INFO] No valid self_scores to write; existing file left unchanged.")
+						logging.info("No valid self_scores to write; existing file left unchanged.")
 
 					# Only peek at the on-disk pickle if we actually wrote/updated it now
 					if base_scores and (has_new_reps or has_new_self_scores):
@@ -3305,12 +3308,12 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 							with open(self_score_file, "rb") as f:
 								raw_bytes = f.read()
 							decoded = pickle.loads(raw_bytes)
-							print(f"[DEBUG] reloaded self_scores: type={type(decoded)}, is None? {decoded is None}, len={len(decoded)}")
+							logging.info(f"reloaded self_scores: type={type(decoded)}, is None? {decoded is None}, len={len(decoded)}")
 						except Exception as e:
-							print(f"[WARN] could not re-load self_scores ({e}).")
+							logging.info(f"could not re-load self_scores ({e}).")
 
 		if len(novel_alleles) > 0:
-			print('Creating FASTA files with the new alleles...')
+			logging.info('Creating FASTA files with the new alleles...')
 			# Create Fasta files with novel alleles
 			novel_fastas_directory = fo.join_paths(novel_directory, ['novel_fastas'])
 			novel_rep_directory = fo.join_paths(novel_fastas_directory, ['short'])
@@ -3330,7 +3333,6 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 					loci_modes[fo.file_basename(locus_novel[0], False)] = [sm.determine_mode(alleles_sizes)[0], alleles_sizes]
 				fo.pickle_dumper(loci_modes, loci_modes_file)
 				# Add novel alleles hashes to pre-computed hash tables
-				print(f'Updating pre-computed hash tables in {pre_computed_dir}')
 				total_hashes = update_hash_tables(updated_novel, loci_to_call,
 								   config['Translation table'], pre_computed_dir)
 
@@ -3472,24 +3474,20 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 
 def main(input_file, loci_list, schema_directory, output_directory,
 		no_inferred, output_unclassified, output_missing, output_novel,
-		no_cleanup, hash_profiles, ns, config):
+		no_cleanup, hash_profiles, ns, config,logfile):
 
 	# capture start before lock so total walltime includes any waiting
 	start_time = pdt.get_datetime()
-	print(f"[INFO] AlleleCall job started at {start_time}")
-
-	print(f"[CHEWBBACA INFO] no_inferred : {no_inferred}")
-	print(config)
 
 	if no_inferred == False:
 		# lock ONLY this file: <schema_directory>/temp_check.lock
 		schema_lock_file = Path(schema_directory) / "temp_check.lock"
-		print(f"[INFO] Attempting to acquire lock file: {schema_lock_file}")
+		log_and_print(f"Attempting to acquire lock file: {schema_lock_file}")
 
 		wait_seconds = config.get('Lock wait seconds', 120)	
 		lock_stale = config.get('Stale lock hours', 24)
-		print(f"[INFO] lock wait: {wait_seconds} seconds")
-		print(f"[INFO] Stale lock wait: {lock_stale} hours ({lock_stale*3600} seconds)")
+		logging.info(f"lock wait: {wait_seconds} seconds")
+		logging.info(f"Stale lock wait: {lock_stale} hours ({lock_stale*3600} seconds)")
 
 		lockfile = create_lock_file(
 			lock_file=schema_lock_file,
@@ -3501,12 +3499,12 @@ def main(input_file, loci_list, schema_directory, output_directory,
 
 		# Double-check that the lock file exists after creation
 		if Path(lockfile).exists():
-			print(f"[INFO] Verified lock file exists: {lockfile}")
+			logging.info(f"Verified lock file exists: {lockfile}")
 		else:
-			print(f"[WARN] Expected lock file {lockfile} does not exist after creation!")
+			logging.info(f"[WARN] Expected lock file {lockfile} does not exist after creation!")
 
 		try:
-			print("[INFO] Lock acquired successfully. Starting calculations...")
+			log_and_print("Lock acquired successfully. Starting calculations...")
 			# Do the Allele Calling within Calculations(...)
 			result = Calculations(
 				input_file, loci_list, schema_directory, output_directory,
@@ -3514,17 +3512,17 @@ def main(input_file, loci_list, schema_directory, output_directory,
 				no_cleanup, hash_profiles, ns, config, start_time
 			)
 		except Exception as e:
-			print(f"[ERROR] Calculations failed: {e}")
+			logging.info(f"[ERROR] Calculations failed: {e}")
 		else:
-			print("[INFO] Calculations finished successfully.")
+			log_and_print("Calculations finished successfully.")
 			return result
 		finally:
 			try:
-				print(f"[INFO] Releasing lock file: {lockfile}")
+				log_and_print(f"Releasing lock file: {lockfile}")
 				cleanup_lock_file(lockfile)
-				print("[INFO] Lock file cleanup complete.")
+				log_and_print("Lock file cleanup complete.")
 			except Exception as ce:
-				print(f"[WARN] Failed to clean up lock file {lockfile}: {ce}")
+				logging.info(f"[WARN] Failed to clean up lock file {lockfile}: {ce}")
 	elif no_inferred == True:
 		result = Calculations(
 			input_file, loci_list, schema_directory, output_directory,

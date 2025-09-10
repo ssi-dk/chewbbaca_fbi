@@ -754,7 +754,7 @@ def blast_clusters(clusters, sequences, output_directory,
 		List with paths to the files with BLASTp results
 		(one file per cluster).
 	"""
-	print("[DEBUG] - INSIDE BLAST_CLUSTERS")
+	#print("[DEBUG] - INSIDE BLAST_CLUSTERS")
 	# Create directory to store BLASTp database
 	blast_db_dir = fo.join_paths(output_directory, ['BLASTp_db'])
 	fo.create_directory(blast_db_dir)
@@ -827,7 +827,7 @@ def blast_clusters_orig(clusters, sequences, output_directory,
 		List with paths to the files with BLASTp results
 		(one file per cluster).
 	"""
-	print("[DEBUG] - INSIDE BLAST_CLUSTERS_ORIG")
+	#print("[DEBUG] - INSIDE BLAST_CLUSTERS_ORIG")
 	# Create directory to store BLASTp database
 	blast_db_dir = fo.join_paths(output_directory, ['BLASTp_db'])
 	fo.create_directory(blast_db_dir)

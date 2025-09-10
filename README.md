@@ -47,7 +47,7 @@ When using chewBBACA, please use the following citation:
 
 > Silva M, Machado MP, Silva DN, Rossi M, Moran-Gilad J, Santos S, Ramirez M, Carriço JA. 2018. chewBBACA: A complete suite for gene-by-gene schema creation and strain identification. Microb Genom 4:000166. [doi:10.1099/mgen.0.000166](doi:10.1099/mgen.0.000166)
 
-### TESTS - 04-09-2025
+### TESTS COMMANDS - 04-09-2025
 
 1. Comparing all three commands first on BN blast gene call results
 *    srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i ../data_test/BN/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/BN/ --cpu 6 --cds  
@@ -71,9 +71,11 @@ When using chewBBACA, please use the following citation:
 *   srun -J chewbbaca_test -c 12 --mem=15G --time=00:30:00 -p surveillance ./chewBBACA.py AlleleCall -i ../data_test/Ugerm/ -g /users/data/Projects/FBI_SOFI/proj/chewBBACA/Resources/dbs_chewBBACA_3/test_enterobase_Salmonella_cgMLSTv2_230207_chewBBACA3.4.0_sizefilter40_st_05p/ -o ~/chewbbaca_fbi/results_test/Ugerm --cpu 6 --cds --blast-max-target-seqs 2000 --blast-max-hsps 2 --blast-evalue 0.05
     - /dpssi/home/henras/chewbbaca_fbi/results_test/Ugerm/results_20250904T132138
 4. Pairwise comparisons of the results based on the input
-*   
-*   
-*   
+
+### TESTS DATASET - 09-09-2025
+(/users/data/SSI/Conda_envs/chewie_test_raah) henras@dpssi-002:/users/data/Projects/FBI_SOFI/proj/chewBBACA/Analysis/test_SOFI_ugerm_chew_20250630 > ls ST*
+
+(base) henras@dpssi-002:/users/data/Projects/FBI_ekstern_data/proj/salmonella/events/25-00063 > ls
 
 ### CHECKING if all files across the three datasets (BN, SOFI, SKESA) commands are identical 
 ```
