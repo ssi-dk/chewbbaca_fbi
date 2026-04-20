@@ -38,6 +38,7 @@ try:
 					   parameters_validation as pv,
 					   file_operations as fo)
 	from utils.parameters_validation import ModifiedHelpFormatter
+	from utils.fbi_logging import setup_logging
 
 	from CHEWBBACA_NS import (download_schema, upload_schema,
 							  synchronize_schema, stats_requests)

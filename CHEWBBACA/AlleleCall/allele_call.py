@@ -1834,6 +1834,9 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	# Defining a value such as 100 or 500, which is the default, may fail if the number of possible alignments exceeds that value
 	# Setting it to the square of the number of representative candidates should match the theoretical limit based on the arguments passed to BLAST
 	
+	
+
+
 	### RAAH - changing max_target_seqs to accomodate new parameters
 	if config['BLAST max target seqs'] is None:
 		# However, runtime can also increase a lot when processing some datasets
@@ -1846,16 +1849,18 @@ def select_representatives(representative_candidates, locus, fasta_file,
 	
 	max_hsps = config['BLAST max hsps']
 	evalue = config['BLAST evalue']
+   
+
 
 	blastp_std = bw.run_blast(
-		blastp_path,
-		blast_db,
-		fasta_file,
-		blast_output,
+		blast_path=blastp_path,
+		blast_db=blast_db,
+		fasta_file=fasta_file,
+		blast_output=blast_output,
 		threads=threads,
 		ids_file=ids_file,
 		max_targets=max_targets_value,
-		max_hsps=max_hsps,
+		max_hsps=1,
 		evalue=evalue,
 	)
 
@@ -2503,6 +2508,7 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 		threads = config['CPU cores']
 		#print(f"[DEBUG BLAST] - within allele_calling function before running determine_self_scores which  calles blast wrapper run_blast function")
 
+
 		self_scores = cf.determine_self_scores(concat_full_reps,
 										 		self_score_dir,
 												makeblastdb_path,
@@ -3086,7 +3092,9 @@ def allele_calling(fasta_files, schema_directory, temp_directory,
 				
 			max_hsps = config['BLAST max hsps']
 			evalue = config['BLAST evalue']
-			threads = config['CPU cores']
+			threads = config['CPU cores']			
+
+
 
 			new_self_scores = cf.determine_self_scores(concat_repy,
 										 		candidates_blast_dir,
@@ -3196,7 +3204,6 @@ def Calculations(input_file, loci_list, schema_directory, output_directory,
 							   config['Translation table'],
 							   config['CPU cores'])
 	#print(f'Hash tables stored in {pre_computed_dir}')
-
 	# Perform allele calling
 	results = allele_calling(input_files, schema_directory,
 							 temp_directory, loci_modes.copy(),

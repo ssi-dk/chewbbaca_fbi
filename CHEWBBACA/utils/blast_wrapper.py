@@ -10,8 +10,6 @@ of the BLAST software (https://www.ncbi.nlm.nih.gov/books/NBK279690/).
 Code documentation
 ------------------
 """
-
-
 import sys
 import subprocess
 
@@ -108,7 +106,9 @@ def determine_blast_task(sequences, blast_type='blastp'):
 
 def run_blast(blast_path, blast_db, fasta_file, blast_output,
 			  max_hsps=None, threads=1, ids_file=None, blast_task=None,
-			  max_targets=None, evalue=None, composition_stats=None):
+			  max_targets=None, evalue=0.001, composition_stats=None): #ASMU har slettet evalue da den altid vil være hardcoded 0.001, men i forhold til original så bliver max_hpsp sat til 1 og her None
+	
+	
 	"""Execute BLAST to align sequences against a BLAST database.
 
 	Parameters
@@ -149,7 +149,8 @@ def run_blast(blast_path, blast_db, fasta_file, blast_output,
 	stderr : bytes or str
 		BLAST stderr.
 	"""
-
+	
+	
 	# RAAH - change blast command to accomodate new parameters
 
 	# Base args and outfmt; keep this minimal to avoid forcing defaults
@@ -158,8 +159,9 @@ def run_blast(blast_path, blast_db, fasta_file, blast_output,
 		'-query', fasta_file,
 		'-out', blast_output,
 		'-outfmt', ct.BLAST_DEFAULT_OUTFMT,  # keep your existing outfmt
-		'-num_threads', str(threads)
+		'-num_threads', str(threads), 
 	]
+
 
 	# Only add optional flags if user/config provided a value 
 	if ids_file is not None:
@@ -177,16 +179,27 @@ def run_blast(blast_path, blast_db, fasta_file, blast_output,
 	if composition_stats is not None:
 		blast_args.extend(['-comp_based_stats', str(composition_stats)])
 
-	if evalue is not None:
-		blast_args.extend(['-evalue', str(evalue)])
+	#ASMU: evalue kan not be 0, from the original code it's set to 0.001 for prepare_schema, so now it's possible to change it, but if it's None it will be set to 0.001
+	if evalue is None:
+		evalue = 0.001
 
-	#print(f"[DEBUG] run_blast {blast_args}")
+	if float(evalue) <= 0:
+		raise ValueError(f'Invalid BLAST evalue: {evalue}. It must be greater than zero.')
+
+	blast_args.extend(['-evalue', str(evalue)])
+
+
 
 	blast_process = subprocess.Popen(blast_args,
 								  stdout=subprocess.PIPE,
 								  stderr=subprocess.PIPE)
 
+
+
+
 	stdout, stderr = blast_process.communicate()
+
+	
 
 	# Exit if it is not possible to create BLAST db
 	if len(stderr) > 0:
@@ -264,6 +277,7 @@ def run_blast_orig(blast_path, blast_db, fasta_file, blast_output,
 
 	stdout, stderr = blast_process.communicate()
 
+
 	# Exit if it is not possible to create BLAST db
 	if len(stderr) > 0:
 		sys.exit(f'Error while running BLASTp for {fasta_file}\n'
@@ -301,7 +315,8 @@ def run_blastdb_aliastool(blastdb_aliastool_path, seqid_infile, seqid_outfile):
 												 stderr=subprocess.PIPE)
 
 	stdout, stderr = blastdb_aliastool_process.communicate()
-
+	with open("output_blastalias_stderr.txt", "w", encoding="utf-8") as f:
+			pprint(stderr, stream=f)
 	# Exit if it is not possible to create BLAST db
 	if len(stderr) > 0:
 		sys.exit(f'Could not convert {seqid_infile} to binary format.\n'

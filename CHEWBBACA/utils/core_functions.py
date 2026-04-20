@@ -11,7 +11,6 @@ Code documentation
 ------------------
 """
 
-
 import os
 
 try:
@@ -753,7 +752,7 @@ def blast_clusters(clusters, sequences, output_directory,
 	blast_results : list
 		List with paths to the files with BLASTp results
 		(one file per cluster).
-	"""
+	"""	
 	#print("[DEBUG] - INSIDE BLAST_CLUSTERS")
 	# Create directory to store BLASTp database
 	blast_db_dir = fo.join_paths(output_directory, ['BLASTp_db'])
@@ -1031,13 +1030,15 @@ def determine_self_scores(fasta_file, output_directory, makeblastdb_path,
 										blast_db,
 										rep_file,
 										rep_blastout,
-										max_hsps,
-										blast_threads,
-										id_file,
-										'blastp',
-										max_targets,
-										evalue,
-										0)
+										max_hsps=1,
+										blast_threads=1,
+										id_file= id_file,
+										blast_task='blastp',
+										max_targets=None,
+										evalue=None,
+										composition_stats=0
+									)
+			
 			rep_results = fo.read_tabular(rep_blastout)
 			if len(rep_results) > 0:
 				dna_length = (int(rep_results[0][3])*3)+3
@@ -1198,9 +1199,18 @@ def determine_self_scores_orig(fasta_file, output_directory, makeblastdb_path,
 			id_file = binary_file
 			rep_blastout = fo.join_paths(output_directory, [f'{current_rep.id}_blastout.tsv'])
 			# Cannot get self-alignemnt for some sequences if composition-based stats is enabled
-			blast_std = bw.run_blast(blast_path, blast_db, rep_file,
-									 rep_blastout, 1, 1,
-									 id_file, 'blastp', None, 0)
+			blast_std = bw.run_blast(
+				blast_path=blast_path,
+				blast_db=blast_db,
+				fasta_file=rep_file,
+				blast_output=rep_blastout,
+				max_hsps=1,
+				threads=1,
+				ids_file=id_file,
+				blast_task='blastp',
+				max_targets=None,
+				composition_stats=0
+			)
 			rep_results = fo.read_tabular(rep_blastout)
 			if len(rep_results) > 0:
 				dna_length = (int(rep_results[0][3])*3)+3
