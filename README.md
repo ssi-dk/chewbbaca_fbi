@@ -7,8 +7,12 @@
 [![License: GPL v3](https://img.shields.io/github/license/B-UMMI/chewBBACA)](https://www.gnu.org/licenses/gpl-3.0)
 [![DOI:10.1099/mgen.0.000166](https://img.shields.io/badge/DOI-10.1099%2Fmgen.0.000166-blue)](http://mgen.microbiologyresearch.org/content/journal/mgen/10.1099/mgen.0.000166)
 
+
 # chewBBACA_fbi
-## SSI FoodBourne Infections (FBI) repo with [bifrost_chewbbaca](https://github.com/ssi-dk/bifrost_chewbbaca) related changes 
+
+## This was the preliminary development repo, the final forked repo is here https://github.com/ssi-dk/bifrost_chewbbaca
+
+### SSI FoodBourne Infections (FBI) repo with [bifrost_chewbbaca](https://github.com/ssi-dk/bifrost_chewbbaca) related changes 
 * fo.move_file(results['invalid_alleles'][0], output_directory) -> TypeError: 'NoneType' object is not subscriptable
 * for self_scores of Nonetype returns no binary self_scores. If binary self_scores exist and no new novel alleles are to be added, the existing self_score remains unchanged and not overwritten.
 * Added both the fbi_allelecaller (`AlleleCall`) and kept the original chewbbaca allele caller (`AlleleCallOrig`) without any changes to fit with the github [chewBBACA](https://github.com/B-UMMI/chewBBACA/)
